@@ -23,6 +23,7 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Klient: wyłącznie własne ogłoszenia i oferty do nich; katalog wykonawców; zapraszanie; porównanie; akceptacja; odrzucenie; opinie.
 - **[G]** Wykonawca: wszystkie wystawione zlecenia po zalogowaniu, z zakładką „dopasowane do mnie" wg kategorii i obszaru; zaproszenia, własne oferty i statusy, profil, galeria realizacji.
 - **[G]** Tablica zleceń ma wyszukiwarkę po treści (tytuł, opis, miejscowość, kategoria, lista materiałów), działającą na obu zakładkach.
+- **[G]** Szablony wycen: wykonawca zapisuje gotową wycenę (warianty, ceny, warunki, cała rozpiska) i wstawia ją przy kolejnym zleceniu jednym kliknięciem. Szablon wyłącznie wypełnia formularz wartościami startowymi — każde pole zostaje do zmiany, a wysłanie wyceny nigdy go nie wymaga. Szablony są prywatne, klient ich nie widzi.
 - **[G]** Hurtownia: wszystkie wystawione zapytania materiałowe, z zakładką „w moim obszarze"; własne wyceny i statusy, ustawienia.
 - **[G]** Administrator: kategorie, konta (blokada, usunięcie), moderacja ogłoszeń i opinii.
 - **[G]** Uprawnienia sprawdzane na serwerze przy każdej operacji, także przy bezpośrednim otwarciu linku lub pliku — pokryte testami.

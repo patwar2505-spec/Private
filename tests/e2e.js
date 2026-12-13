@@ -457,6 +457,59 @@ async function login(email, password = 'demo1234') {
   check('Cena łączna hurtowni trafia do oferty bez pozycji',
     /10\s*150/.test(bareMaterialView.text), 'brak 9 800 + 350 zł');
 
+  // --- Szablony wycen: zapisana rozpiska jako podpowiedź przy kolejnej wycenie ---
+  const myOffers = await wykonawca.req('/wykonawca/oferty');
+  const offerIds = [...new Set([...myOffers.text.matchAll(/\/wykonawca\/oferty\/(\d+)/g)].map((m) => m[1]))];
+  // Propozycja szablonu pojawia się przy wycenie z rozpiską — takiej szukamy.
+  let someOfferId = offerIds[0];
+  let offerPage = await wykonawca.req(`/wykonawca/oferty/${someOfferId}`);
+  for (const id of offerIds) {
+    const page = await wykonawca.req(`/wykonawca/oferty/${id}`);
+    if (/Zapisz tę wycenę jako szablon/.test(page.text)) { someOfferId = id; offerPage = page; break; }
+  }
+  check('Wykonawca dostaje propozycję zapisania wyceny jako szablon',
+    /Zapisz tę wycenę jako szablon/.test(offerPage.text));
+  check('Propozycja jest opisana jako podpowiedź, nie obowiązek',
+    /tylko podpowiedź/.test(offerPage.text));
+
+  const savedTpl = await wykonawca.req(`/wykonawca/oferty/${someOfferId}/szablon`, {
+    method: 'POST', form: { name: 'Mój wzór ocieplenia' },
+  });
+  check('Zapis szablonu działa', savedTpl.status === 302, `status ${savedTpl.status}`);
+  const tplList = await wykonawca.req('/wykonawca/szablony');
+  check('Szablon jest na liście wykonawcy', /Mój wzór ocieplenia/.test(tplList.text));
+  const tplId = (savedTpl.location || '').match(/#szablon-(\d+)/)[1];
+
+  // Wstawienie szablonu wypełnia formularz, ale niczego nie wymusza.
+  const freeListing = await wykonawca.req('/wykonawca?widok=wszystkie');
+  const targetId = [...freeListing.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)\/wycena/g)].map((m) => m[1])[0];
+  const prefilled = await wykonawca.req(`/wykonawca/zlecenia/${targetId}/wycena?szablon=${tplId}`);
+  check('Szablon wypełnia formularz wyceny',
+    /Wstawiono szablon/.test(prefilled.text) && /name="item_name" value="[^"]+"/.test(prefilled.text),
+    `status ${prefilled.status}`);
+  check('Wstawiony szablon można zignorować',
+    /Zacznij od pustego formularza/.test(prefilled.text));
+
+  // Wycena z szablonu wychodzi nawet po skasowaniu wszystkich liczb.
+  const fromTemplate = await wykonawca.req(`/wykonawca/zlecenia/${targetId}/wycena`, {
+    method: 'POST',
+    form: { estimate_type: 'orientacyjna', item_name: ['Co innego niż w szablonie'], item_total: ['4321'] },
+  });
+  check('Wycena wysłana po zmianie szablonu wychodzi bez przeszkód',
+    fromTemplate.status === 302, `status ${fromTemplate.status}`);
+
+  // Cudzy szablon nie istnieje dla innego wykonawcy.
+  const foreignTpl = await dekarz.req(`/wykonawca/zlecenia/${targetId}/wycena?szablon=${tplId}`);
+  check('Wykonawca nie wstawi cudzego szablonu',
+    foreignTpl.status === 200 && !/Wstawiono szablon/.test(foreignTpl.text), `status ${foreignTpl.status}`);
+  const foreignList = await dekarz.req('/wykonawca/szablony');
+  check('Cudzy szablon nie jest widoczny na liście', !/Mój wzór ocieplenia/.test(foreignList.text));
+
+  const removedTpl = await wykonawca.req(`/wykonawca/szablony/${tplId}/usun`, { method: 'POST', form: {} });
+  check('Szablon da się usunąć', removedTpl.status === 302, `status ${removedTpl.status}`);
+  const afterTplRemove = await wykonawca.req('/wykonawca/szablony');
+  check('Usunięty szablon znika z listy', !/Mój wzór ocieplenia/.test(afterTplRemove.text));
+
   // --- Tablica zleceń działa jak giełda: wyszukiwarka po treści ---
   const found = await wykonawca.req('/wykonawca?widok=wszystkie&szukaj=' + encodeURIComponent('ocieplenie'));
   check('Wyszukiwarka znajduje zlecenia po treści',

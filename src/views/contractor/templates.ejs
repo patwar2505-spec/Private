@@ -1,0 +1,63 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+
+  <div class="row-between">
+    <div>
+      <h1 style="margin:0">Moje szablony wycen</h1>
+      <div class="small muted">
+        Zapisane rozpiski, z których składasz kolejne wyceny bez przepisywania wszystkiego od nowa.
+        Widzisz je tylko Ty — klient nigdy ich nie zobaczy.
+      </div>
+    </div>
+    <a class="btn" href="/wykonawca">Wróć do zleceń</a>
+  </div>
+
+  <div class="alert alert-tip">
+    <strong>Szablon tylko podpowiada.</strong> Po wstawieniu wszystkie pola zostają zwykłymi polami —
+    zmieniasz ceny, ilości i pozycje, dopisujesz swoje albo kasujesz niepotrzebne. Nic nie sprawdza,
+    czy wysłana wycena zgadza się z szablonem.
+  </div>
+
+  <% if (!myTemplates.length) { %>
+    <div class="card empty">
+      <span class="empty-icon">📋</span>
+      Nie masz jeszcze żadnego szablonu.
+      <div class="small muted" style="margin-top:.5rem">
+        Wystaw wycenę z rozpiską, a na jej stronie znajdziesz przycisk „Zapisz szablon”.
+      </div>
+      <div style="margin-top:.75rem"><a class="btn btn-primary" href="/wykonawca">Przejdź do zleceń</a></div>
+    </div>
+  <% } else { %>
+    <% myTemplates.forEach((t) => { %>
+      <div class="card" id="szablon-<%= t.id %>">
+        <div class="card-head">
+          <div>
+            <h3 style="margin-bottom:.25rem"><%= t.name %></h3>
+            <div class="row small muted">
+              <% if (t.category_path) { %><span class="badge badge-brand"><%= t.category_path %></span><% } %>
+              <span><%= t.item_count %> poz. rozpiski</span>
+              <span>·</span>
+              <span><%= t.variant_count %> wariant(y) ceny</span>
+              <% if (t.used_count) { %><span>· użyty <%= t.used_count %> razy</span><% } %>
+            </div>
+          </div>
+          <form method="post" action="/wykonawca/szablony/<%= t.id %>/usun" style="margin:0">
+            <button class="btn btn-sm btn-danger" type="submit">Usuń</button>
+          </form>
+        </div>
+        <dl class="kv">
+          <% if (t.estimate_type) { %><dt>Rodzaj wyceny</dt><dd><%= t.estimate_type %></dd><% } %>
+          <% if (t.term) { %><dt>Termin</dt><dd><%= t.term %></dd><% } %>
+          <% if (t.scope) { %><dt>Zakres</dt><dd><%= t.scope %></dd><% } %>
+          <% if (t.extra_costs) { %><dt>Koszty dodatkowe</dt><dd><%= t.extra_costs %></dd><% } %>
+          <dt>Zapisany</dt><dd><%= fmtDate(t.created_at) %></dd>
+        </dl>
+        <div class="field-hint">
+          Szablon wstawisz przy wycenie konkretnego zlecenia — na formularzu wyceny, w panelu „Twoje szablony”.
+        </div>
+      </div>
+    <% }) %>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

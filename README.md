@@ -99,6 +99,21 @@ Testy `Puste zlecenie też się wystawia`, `Wycena bez ceny i bez rozpiski też 
 `Wpisana wartość 15 000 zł nie została poprawiona na 14 400 zł` i `Wpisana ilość do zakupu 170
 wygrywa z wyliczonym 168` pilnują, żeby to się nie zepsuło przy kolejnych zmianach.
 
+## Ułatwienia dla wykonawcy: szablony wycen
+
+Wykonawca, który robi dwadzieścia podobnych wycen, nie musi za każdym razem rozpisywać tego samego:
+
+- Pod każdą własną wyceną z rozpiską pojawia się karta **„Zapisz tę wycenę jako szablon”** —
+  zapisuje warianty, ceny, termin, zakres, koszty dodatkowe i całą rozpiskę razem z ilościami,
+  zapasem i stawkami.
+- Na formularzu wyceny panel **„Twoje szablony wycen”** pozwala wstawić gotową rozpiskę jednym
+  kliknięciem. Szablony z kategorii tego zlecenia są oznaczone „pasuje do kategorii” i idą na górę.
+- **Szablon tylko podpowiada.** Wypełnia pola wartościami startowymi i na tym kończy się jego rola:
+  każda liczba zostaje zwykłym polem do zmiany, wiersze można kasować i dopisywać, a obok jest
+  link „Zacznij od pustego formularza”. Nic nie sprawdza, czy wysłana wycena zgadza się z szablonem.
+- Szablony są prywatne — widzi je tylko ich właściciel, klient nigdy. Lista z licznikiem użyć
+  i usuwaniem siedzi pod `/wykonawca/szablony`.
+
 ## Ułatwienia dla klienta przy wystawianiu zlecenia
 
 Klient rzadko wie, co wykonawca musi usłyszeć, żeby wycenić pracę. Formularz prowadzi go za rękę

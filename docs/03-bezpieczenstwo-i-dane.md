@@ -22,6 +22,7 @@ kontaktowych kończy się odmową dostępu. Wszystkie reguły są w jednym pliku
 | Treść oferty i rozpiska | jej autor; klient, do którego trafiła; administrator |
 | Nazwa i kontakt oferenta | po akceptacji oferty; przy ofercie po zaproszeniu klient zna firmę z katalogu |
 | Oferty konkurencji | wyłącznie klient, do którego trafiły |
+| Szablony wycen | **wyłącznie ich właściciel**; nie widzi ich klient ani inny wykonawca, nawet po podaniu identyfikatora w adresie |
 | Galeria realizacji | jawna — to materiał marketingowy wykonawcy |
 | Opinie | jawne; ukrywane przez moderację |
 

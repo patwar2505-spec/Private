@@ -1,3 +1,10 @@
+<%
+  /* Szablon tylko podpowiada wartosci startowe - kazde pole zostaje do zmiany. */
+  const tpl = typeof prefill !== 'undefined' && prefill ? prefill : null;
+  const tplVariant = (key) => (tpl ? tpl.variants.find((v) => v.variant === key) || null : null);
+  const tplRows = tpl && tpl.items.length ? tpl.items : null;
+  const val = (v) => (v === null || v === undefined ? '' : v);
+%>
 <%- include('../partials/header') %>
 <div class="wrap stack">
   <div class="row small muted"><a href="/wykonawca/zlecenia/<%= listing.id %>">← Wróć do zlecenia</a></div>
@@ -23,6 +30,32 @@
     </div>
   <% } %>
 
+  <% if (tpl) { %>
+    <div class="alert alert-tip">
+      <strong>Wstawiono szablon „<%= tpl.name %>”.</strong> To tylko punkt wyjścia — zmień ceny,
+      ilości i pozycje tak, jak pasuje do tego zlecenia. Nic nie musi zostać po staremu.
+      <a href="/wykonawca/zlecenia/<%= listing.id %>/wycena<%= parentOffer ? '?aktualizacja=1' : '' %>">Zacznij od pustego formularza</a>
+    </div>
+  <% } else if (myTemplates && myTemplates.length) { %>
+    <div class="card card-tight">
+      <div class="row-between" style="margin-bottom:.5rem">
+        <strong class="small">Twoje szablony wycen</strong>
+        <a class="small" href="/wykonawca/szablony">Zarządzaj</a>
+      </div>
+      <p class="small muted" style="margin:0 0 .6rem">
+        Wstaw gotową rozpiskę, zamiast pisać ją od nowa. Po wstawieniu wszystko zostaje do zmiany.
+      </p>
+      <div class="row">
+        <% myTemplates.slice(0, 6).forEach((t) => { %>
+          <a class="btn btn-sm" href="/wykonawca/zlecenia/<%= listing.id %>/wycena?szablon=<%= t.id %><%= parentOffer ? '&aktualizacja=1' : '' %>">
+            <%= t.name %>
+            <% if (t.fits) { %><span class="badge badge-ok">pasuje do kategorii</span><% } %>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
   <form class="stack" method="post" action="/wykonawca/zlecenia/<%= listing.id %>/wycena" enctype="multipart/form-data">
     <% if (parentOffer) { %><input type="hidden" name="parent_offer_id" value="<%= parentOffer.id %>"><% } %>
 
@@ -36,29 +69,33 @@
       <% Object.entries(variantLabels).filter(([k]) => k !== 'material_supply').forEach(([key, label]) => { %>
         <div style="margin-bottom:1rem">
           <div class="check">
-            <input type="checkbox" id="v_<%= key %>" name="variant" value="<%= key %>" <%= key === 'labor_materials' ? 'checked' : '' %>>
+            <% const tv = tplVariant(key); %>
+            <input type="checkbox" id="v_<%= key %>" name="variant" value="<%= key %>"
+                   <%= (tpl ? !!tv : key === 'labor_materials') ? 'checked' : '' %>>
             <label for="v_<%= key %>"><strong><%= label %></strong></label>
           </div>
-          <div data-variant-box="<%= key %>" style="<%= key === 'labor_materials' ? '' : 'display:none' %>; padding-left:1.5rem">
+          <div data-variant-box="<%= key %>" style="<%= (tpl ? !!tv : key === 'labor_materials') ? '' : 'display:none' %>; padding-left:1.5rem">
             <div class="inline-fields inline-fields-2">
               <div class="field">
                 <label for="pmin_<%= key %>">Cena brutto (zł) <span class="small muted">— możesz zostawić puste</span></label>
-                <input id="pmin_<%= key %>" type="number" step="0.01" min="0" name="price_min_<%= key %>">
+                <input id="pmin_<%= key %>" type="number" step="0.01" min="0" name="price_min_<%= key %>"
+                       value="<%= tv ? val(tv.price_min) : '' %>">
               </div>
               <div class="field">
                 <div class="check" style="margin-top:1.6rem">
-                  <input type="checkbox" id="r_<%= key %>" name="range_<%= key %>" value="1">
+                  <input type="checkbox" id="r_<%= key %>" name="range_<%= key %>" value="1" <%= tv && tv.is_range ? 'checked' : '' %>>
                   <label for="r_<%= key %>">Podaję widełki</label>
                 </div>
-                <div data-max="<%= key %>" style="display:none">
+                <div data-max="<%= key %>" style="<%= tv && tv.is_range ? '' : 'display:none' %>">
                   <label for="pmax_<%= key %>">Cena maksymalna (zł)</label>
-                  <input id="pmax_<%= key %>" type="number" step="0.01" min="0" name="price_max_<%= key %>">
+                  <input id="pmax_<%= key %>" type="number" step="0.01" min="0" name="price_max_<%= key %>"
+                         value="<%= tv ? val(tv.price_max) : '' %>">
                 </div>
               </div>
             </div>
             <div class="field">
               <label for="sc_<%= key %>">Zakres dla tego wariantu</label>
-              <textarea id="sc_<%= key %>" name="scope_<%= key %>" style="min-height:70px" placeholder="Co dokładnie obejmuje ta cena"></textarea>
+              <textarea id="sc_<%= key %>" name="scope_<%= key %>" style="min-height:70px" placeholder="Co dokładnie obejmuje ta cena"><%= tv ? val(tv.scope) : '' %></textarea>
             </div>
           </div>
         </div>
@@ -71,14 +108,15 @@
         <div class="field">
           <label for="estimate_type">Rodzaj wyceny</label>
           <select id="estimate_type" name="estimate_type">
-            <option value="orientacyjna">Orientacyjna</option>
-            <option value="koncowa">Końcowa</option>
+            <option value="orientacyjna" <%= tpl && tpl.estimate_type === 'orientacyjna' ? 'selected' : '' %>>Orientacyjna</option>
+            <option value="koncowa" <%= tpl && tpl.estimate_type === 'koncowa' ? 'selected' : '' %>>Końcowa</option>
           </select>
           <div class="field-hint">Orientacyjna może się zmienić po pomiarze.</div>
         </div>
         <div class="field">
           <label for="term">Termin realizacji</label>
-          <input id="term" type="text" name="term" placeholder="np. 3 tygodnie od akceptacji, start w maju">
+          <input id="term" type="text" name="term" value="<%= tpl ? val(tpl.term) : '' %>"
+                 placeholder="np. 3 tygodnie od akceptacji, start w maju">
         </div>
       </div>
       <div class="field">
@@ -87,11 +125,11 @@
       </div>
       <div class="field">
         <label for="scope">Zakres prac</label>
-        <textarea id="scope" name="scope" placeholder="Co wchodzi w zakres, a co nie. Etapy, przygotowanie podłoża, uprzątnięcie terenu."></textarea>
+        <textarea id="scope" name="scope" placeholder="Co wchodzi w zakres, a co nie. Etapy, przygotowanie podłoża, uprzątnięcie terenu."><%= tpl ? val(tpl.scope) : '' %></textarea>
       </div>
       <div class="field">
         <label for="extra_costs">Koszty dodatkowe</label>
-        <textarea id="extra_costs" name="extra_costs" style="min-height:70px" placeholder="np. rusztowanie 1 200 zł, transport 300 zł, wywóz gruzu wg wagi"></textarea>
+        <textarea id="extra_costs" name="extra_costs" style="min-height:70px" placeholder="np. rusztowanie 1 200 zł, transport 300 zł, wywóz gruzu wg wagi"><%= tpl ? val(tpl.extra_costs) : '' %></textarea>
         <div class="field-hint">Rusztowanie, transport, wywóz gruzu i inne pozycje, które klient powinien znać z góry.</div>
       </div>
     </div>
@@ -128,26 +166,30 @@
             </tr>
           </thead>
           <tbody data-items>
-            <% for (let i = 0; i < 3; i++) { %>
+            <%
+              /* Z szablonu bierzemy jego wiersze; bez szablonu trzy puste. */
+              const rows = tplRows || [null, null, null];
+            %>
+            <% rows.forEach((r, i) => { %>
               <tr data-item-row>
                 <td data-nr><%= i + 1 %></td>
                 <td>
                   <select name="item_group">
-                    <option value="labor">Robocizna</option>
-                    <option value="material">Materiał</option>
-                    <option value="extra">Dodatkowe</option>
+                    <option value="labor" <%= r && r.item_group === 'labor' ? 'selected' : '' %>>Robocizna</option>
+                    <option value="material" <%= r && r.item_group === 'material' ? 'selected' : '' %>>Materiał</option>
+                    <option value="extra" <%= r && r.item_group === 'extra' ? 'selected' : '' %>>Dodatkowe</option>
                   </select>
                 </td>
-                <td><input type="text" name="item_name" placeholder="np. Ocieplenie ścian"></td>
-                <td><input type="text" name="item_params" placeholder="np. styropian grafitowy 15 cm"></td>
-                <td><input type="number" step="any" min="0" name="item_qty"></td>
-                <td><input type="text" name="item_unit" placeholder="m²"></td>
-                <td><input type="number" step="any" min="0" name="item_waste"></td>
-                <td><input class="calc" type="number" step="any" min="0" name="item_buy" data-buy placeholder="—"></td>
-                <td><input type="number" step="0.01" min="0" name="item_price"></td>
-                <td><input class="calc" type="number" step="0.01" min="0" name="item_total" data-total placeholder="—"></td>
+                <td><input type="text" name="item_name" value="<%= r ? val(r.name) : '' %>" placeholder="np. Ocieplenie ścian"></td>
+                <td><input type="text" name="item_params" value="<%= r ? val(r.params) : '' %>" placeholder="np. styropian grafitowy 15 cm"></td>
+                <td><input type="number" step="any" min="0" name="item_qty" value="<%= r ? val(r.qty) : '' %>"></td>
+                <td><input type="text" name="item_unit" value="<%= r ? val(r.unit) : '' %>" placeholder="m²"></td>
+                <td><input type="number" step="any" min="0" name="item_waste" value="<%= r ? val(r.waste_pct) : '' %>"></td>
+                <td><input class="calc" type="number" step="any" min="0" name="item_buy" data-buy value="<%= r ? val(r.qty_to_buy) : '' %>" placeholder="—"></td>
+                <td><input type="number" step="0.01" min="0" name="item_price" value="<%= r ? val(r.unit_price) : '' %>"></td>
+                <td><input class="calc" type="number" step="0.01" min="0" name="item_total" data-total value="<%= r ? val(r.total) : '' %>" placeholder="—"></td>
                 <td>
-                  <input type="text" name="item_assumptions" placeholder="np. 180 m² minus 20 m² otworów">
+                  <input type="text" name="item_assumptions" value="<%= r ? val(r.assumptions) : '' %>" placeholder="np. 180 m² minus 20 m² otworów">
                   <div class="check small" style="margin-top:.3rem">
                     <input type="checkbox" name="item_tbd" value="<%= i %>">
                     <label class="small">Do ustalenia po pomiarze</label>
@@ -155,7 +197,7 @@
                 </td>
                 <td><button class="btn btn-sm btn-danger" type="button" data-del-row>×</button></td>
               </tr>
-            <% } %>
+            <% }) %>
           </tbody>
           <tfoot>
             <tr>

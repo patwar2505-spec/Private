@@ -264,6 +264,30 @@
     </div>
   <% } %>
 
+  <!-- Zapis wyceny jako szablon: podpowiedź, nie obowiązek -->
+  <% if (typeof saveTemplate !== 'undefined' && saveTemplate && items.length) { %>
+    <div class="card">
+      <h2>Zapisz tę wycenę jako szablon</h2>
+      <p class="small muted">
+        Robisz podobne wyceny? Zapisz tę rozpiskę raz, a przy kolejnym zleceniu wstawisz ją jednym
+        kliknięciem i zmienisz tylko to, co się różni — zamiast pisać wszystko od nowa.
+        <strong>To tylko podpowiedź:</strong> szablon wypełnia formularz wartościami startowymi,
+        a Ty i tak nadpisujesz każdą liczbę. Klient nigdy nie widzi Twoich szablonów.
+      </p>
+      <form class="row" method="post" action="<%= saveTemplate.action %>" style="gap:.5rem; align-items:flex-end">
+        <div class="field" style="flex:1; min-width:220px; margin:0">
+          <label for="tpl_name">Nazwa szablonu</label>
+          <input id="tpl_name" type="text" name="name" value="<%= saveTemplate.suggestedName %>"
+                 placeholder="np. Ocieplenie styropianem 15 cm — stawki 2027">
+        </div>
+        <button class="btn btn-primary" type="submit">Zapisz szablon</button>
+      </form>
+      <% if (saveTemplate.alreadySaved) { %>
+        <div class="field-hint">Masz już <%= saveTemplate.alreadySaved %> zapisanych szablonów — <a href="/wykonawca/szablony">zarządzaj nimi</a>.</div>
+      <% } %>
+    </div>
+  <% } %>
+
   <% if (versions && versions.length > 1) { %>
     <div class="card">
       <h2>Historia wersji</h2>

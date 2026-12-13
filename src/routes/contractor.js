@@ -7,6 +7,7 @@ const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
 const { parseItems } = require('../lib/items');
+const templates = require('../lib/templates');
 const { formatArea } = require('../lib/geo');
 
 const router = express.Router();
@@ -121,13 +122,51 @@ router.get('/zlecenia/:id/wycena', (req, res) => {
     return res.redirect(`/wykonawca/oferty/${existing.id}?ok=` + encodeURIComponent('Masz już wycenę do tego zlecenia. Możesz wystawić zaktualizowaną wersję.'));
   }
 
+  // Szablon tylko wypelnia formularz wartosciami startowymi. Po wstawieniu
+  // kazde pole zostaje zwyklym polem do zmiany, a wysylka niczego nie sprawdza.
+  const chosen = req.query.szablon ? templates.get(req.query.szablon, req.user.id) : null;
+  if (chosen) templates.markUsed(chosen.id);
+
   res.render('contractor/offer-form', {
     title: 'Nowa wycena',
     listing: repo.listingWithDetails(listing.id),
     variantLabels: VARIANT_LABELS,
     gallery: db.prepare('SELECT * FROM photos WHERE gallery_user = ? AND is_hidden = 0 ORDER BY id DESC').all(req.user.id),
     parentOffer: req.query.aktualizacja === '1' && existing ? existing : null,
+    myTemplates: templates.listFor(req.user.id, listing.category_id),
+    prefill: chosen,
   });
+});
+
+// ---------- Szablony wycen: zapis, lista, usuniecie ----------
+router.post('/oferty/:id/szablon', (req, res) => {
+  const offer = db.prepare('SELECT * FROM offers WHERE id = ? AND offerer_id = ?').get(req.params.id, req.user.id);
+  if (!offer) {
+    return res.status(403).render('error', {
+      title: 'Brak dostępu', code: 403, message: 'Jako szablon można zapisać wyłącznie własną wycenę.',
+    });
+  }
+  const listing = db.prepare('SELECT * FROM listings WHERE id = ?').get(offer.listing_id);
+  const fallback = `${repo.categoryPath(listing.category_id)} — ${new Date().toISOString().slice(0, 10)}`;
+  const name = (req.body.name || '').trim() || fallback;
+  const id = templates.saveFromOffer(offer, name);
+  res.redirect(
+    `/wykonawca/szablony?ok=` +
+      encodeURIComponent(`Zapisano szablon „${name}”. Wstawisz go przy kolejnej wycenie jednym kliknięciem.`) +
+      `#szablon-${id}`
+  );
+});
+
+router.get('/szablony', (req, res) => {
+  res.render('contractor/templates', {
+    title: 'Moje szablony wycen',
+    myTemplates: templates.listFor(req.user.id),
+  });
+});
+
+router.post('/szablony/:id/usun', (req, res) => {
+  templates.remove(req.params.id, req.user.id);
+  res.redirect('/wykonawca/szablony?ok=' + encodeURIComponent('Szablon usunięty.'));
 });
 
 router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) => {
@@ -219,6 +258,9 @@ router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) 
     hints.push('bez ceny klient zobaczy „cena do ustalenia” i nie porówna oferty z innymi');
   if (!items.length) hints.push('rozpiska z ilościami i stawkami buduje zaufanie, ale nie jest obowiązkowa');
   if (!(req.body.term || '').trim()) hints.push('termin realizacji to częste pierwsze pytanie klienta');
+  // Jednorazowa zachęta: kto rozpisał wycenę, ten nie musi pisać jej drugi raz.
+  if (items.length >= 2 && !templates.listFor(req.user.id).length)
+    hints.push('tę rozpiskę możesz zapisać jako szablon i wstawić ją przy kolejnej wycenie');
   const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ')) : '';
 
   res.redirect(
@@ -265,6 +307,13 @@ router.get('/oferty/:id', (req, res) => {
     rejectReasons: [],
     viewerIsClient: false,
     clientContact: contactVisible ? client : null,
+    saveTemplate: {
+      action: `/wykonawca/oferty/${offer.id}/szablon`,
+      suggestedName: `${listing.category_path} — ${listing.city || 'wzór'}`,
+      alreadySaved: db
+        .prepare('SELECT COUNT(*) c FROM offer_templates WHERE owner_id = ?')
+        .get(req.user.id).c,
+    },
   });
 });
 

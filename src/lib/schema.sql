@@ -246,3 +246,23 @@ CREATE INDEX IF NOT EXISTS idx_offers_listing    ON offers(listing_id, offer_kin
 CREATE INDEX IF NOT EXISTS idx_offers_offerer    ON offers(offerer_id);
 CREATE INDEX IF NOT EXISTS idx_notif_user        ON notifications(user_id, is_read);
 CREATE INDEX IF NOT EXISTS idx_photos_listing    ON photos(listing_id);
+
+-- Szablony wycen wykonawcy (i hurtowni): zapisana rozpiska, z której można
+-- złożyć kolejną wycenę bez przepisywania wszystkiego od nowa.
+-- Szablon tylko PODPOWIADA treść formularza — po wstawieniu każde pole
+-- pozostaje zwykłym polem do zmiany, a wysłanie wyceny nigdy go nie wymaga.
+CREATE TABLE IF NOT EXISTS offer_templates (
+  id            INTEGER PRIMARY KEY,
+  owner_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  name          TEXT NOT NULL,
+  category_id   INTEGER REFERENCES categories(id),
+  estimate_type TEXT,
+  term          TEXT,
+  scope         TEXT,
+  extra_costs   TEXT,
+  payload       TEXT NOT NULL,            -- JSON: warianty i pozycje rozpiski
+  used_count    INTEGER NOT NULL DEFAULT 0,
+  last_used_at  TEXT,
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_templates_owner ON offer_templates(owner_id);

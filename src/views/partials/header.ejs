@@ -20,7 +20,7 @@
       <% } else if (user.role === 'client') { %>
         <% nav.push(['/klient','Moje zlecenia'], ['/klient/nowe','Dodaj zlecenie'], ['/wykonawcy','Katalog wykonawców']); %>
       <% } else if (user.role === 'contractor') { %>
-        <% nav.push(['/wykonawca','Zlecenia'], ['/wykonawca/zaproszenia','Zaproszenia'], ['/wykonawca/oferty','Moje wyceny'], ['/wykonawca/profil','Profil']); %>
+        <% nav.push(['/wykonawca','Zlecenia'], ['/wykonawca/zaproszenia','Zaproszenia'], ['/wykonawca/oferty','Moje wyceny'], ['/wykonawca/szablony','Szablony'], ['/wykonawca/profil','Profil']); %>
       <% } else if (user.role === 'wholesaler') { %>
         <% nav.push(['/hurtownia','Zapytania'], ['/hurtownia/wyceny','Moje wyceny'], ['/hurtownia/profil','Ustawienia']); %>
       <% } else if (user.role === 'admin') { %>
