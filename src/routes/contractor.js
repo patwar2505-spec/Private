@@ -8,6 +8,7 @@ const notify = require('../lib/notify');
 const repo = require('../lib/repo');
 const { parseItems } = require('../lib/items');
 const templates = require('../lib/templates');
+const { withdrawOffer } = require('../lib/offer-actions');
 const { formatArea } = require('../lib/geo');
 
 const router = express.Router();
@@ -50,6 +51,7 @@ router.get('/', (req, res) => {
     city: req.query.miasto || null,
     maxKm: req.query.promien || null,
     q: req.query.szukaj || null,
+    onlyNew: req.query.nowe === '1',
   });
 
   res.render('contractor/dashboard', {
@@ -63,6 +65,7 @@ router.get('/', (req, res) => {
       miasto: req.query.miasto || '',
       promien: req.query.promien || '',
       szukaj: req.query.szukaj || '',
+      nowe: req.query.nowe === '1',
     },
     matchedCount: repo.matchedCount(req.user, 'work'),
     totalCount: repo.listingsForProvider(req.user, { kind: 'work', scope: 'all' }).length,
@@ -267,6 +270,17 @@ router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) 
     `/wykonawca/oferty/${offerId}?ok=` +
       encodeURIComponent(parent ? 'Zaktualizowana wersja wysłana do zatwierdzenia.' : 'Wycena wysłana do klienta.') + tip
   );
+});
+
+// ---------- Wycofanie wlasnej wyceny ----------
+// Status "withdrawn" byl w schemacie od poczatku, ale nie bylo jak go nadac.
+router.post('/oferty/:id/wycofaj', (req, res) => {
+  const r = withdrawOffer(req.user, req.params.id, req.body.reason);
+  if (!r.ok && r.code === 404) {
+    return res.status(404).render('error', { title: 'Nie znaleziono', code: 404, message: r.message });
+  }
+  const back = `/wykonawca/oferty/${req.params.id}`;
+  return res.redirect(back + (r.ok ? '?ok=' : '?err=') + encodeURIComponent(r.message));
 });
 
 // ---------- Moje wyceny ----------

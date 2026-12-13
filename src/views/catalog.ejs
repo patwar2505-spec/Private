@@ -78,7 +78,7 @@
             <% c.specializations.forEach((s) => { %><span class="badge"><%= s %></span><% }) %>
           </div>
           <div class="row">
-            <a class="btn btn-sm" href="/wykonawcy/<%= c.user_id %>">Zobacz profil<% if (c.gallery_count) { %> i <%= c.gallery_count %> zdjęć<% } %></a>
+            <a class="btn btn-sm" href="/wykonawcy/<%= c.user_id %>">Zobacz profil<% if (c.gallery_count) { %> i <%= nPhotos(c.gallery_count) %><% } %></a>
             <% if (user && user.role === 'client' && myListings.length) { %>
               <details style="flex:1">
                 <summary class="btn btn-sm btn-primary" style="list-style:none">Zaproś do wyceny</summary>

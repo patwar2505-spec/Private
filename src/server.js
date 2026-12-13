@@ -4,6 +4,7 @@ const express = require('express');
 const db = require('./lib/db');
 const { loadUser, SESSION_COOKIE } = require('./lib/auth');
 const { unreadCount } = require('./lib/notify');
+const plural = require('./lib/plural');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -51,6 +52,12 @@ app.use((req, res, next) => {
   res.locals.fmtDate = (v) => (v ? String(v).slice(0, 16).replace('T', ' ') : '—');
   res.locals.roleLabel = (r) =>
     ({ client: 'Klient', contractor: 'Wykonawca', wholesaler: 'Hurtownia', admin: 'Administrator' }[r] || r);
+  // Odmiana liczebnikow - zeby nigdzie nie wyswietlilo sie "1 zdjec".
+  res.locals.nPhotos = plural.photos;
+  res.locals.nOffers = plural.offers;
+  res.locals.nCategories = plural.categories;
+  res.locals.nOpinions = plural.opinions;
+  res.locals.plural = plural.plural;
   next();
 });
 

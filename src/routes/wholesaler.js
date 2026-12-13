@@ -6,6 +6,7 @@ const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
 const { parseItems, num, round2 } = require('../lib/items');
+const { withdrawOffer } = require('../lib/offer-actions');
 const { formatArea } = require('../lib/geo');
 
 const router = express.Router();
@@ -148,6 +149,17 @@ router.post('/zapytania/:id/wycena', (req, res) => {
   res.redirect(
     `/hurtownia/oferty/${offerId}?ok=` + encodeURIComponent('Wycena materiałów wysłana do klienta.') + tip
   );
+});
+
+// ---------- Wycofanie wlasnej wyceny ----------
+// Status "withdrawn" byl w schemacie od poczatku, ale nie bylo jak go nadac.
+router.post('/oferty/:id/wycofaj', (req, res) => {
+  const r = withdrawOffer(req.user, req.params.id, req.body.reason);
+  if (!r.ok && r.code === 404) {
+    return res.status(404).render('error', { title: 'Nie znaleziono', code: 404, message: r.message });
+  }
+  const back = `/hurtownia/oferty/${req.params.id}`;
+  return res.redirect(back + (r.ok ? '?ok=' : '?err=') + encodeURIComponent(r.message));
 });
 
 router.get('/wyceny', (req, res) => {

@@ -60,6 +60,9 @@
       </div>
     </div>
 
+    <% if (offer.status === 'withdrawn') { %>
+      <div class="alert alert-warn"><strong>Wycena wycofana<%= viewerIsClient ? ' przez wykonawcę' : '' %>.</strong><% if (offer.reject_reason) { %> Powód: <%= offer.reject_reason %><% } %></div>
+    <% } %>
     <% if (offer.status === 'rejected' && offer.reject_reason) { %>
       <div class="alert alert-err"><strong>Decyzja klienta:</strong> oferta nie została wybrana. Powód: <%= offer.reject_reason %></div>
     <% } %>
@@ -261,6 +264,29 @@
       <a class="btn" href="<%= offer.offer_kind === 'material'
         ? '/hurtownia/zapytania/' + listing.id + '/wycena?aktualizacja=1'
         : '/wykonawca/zlecenia/' + listing.id + '/wycena?aktualizacja=1' %>">Wystaw zaktualizowaną wersję</a>
+    </div>
+  <% } %>
+
+  <!-- Wycofanie wyceny: wykonawcy wypadl termin, hurtowni skonczyl sie towar -->
+  <% if (!viewerIsClient && offer.status === 'pending') { %>
+    <div class="card">
+      <h2>Nie dasz rady tego zrobić?</h2>
+      <p class="small muted">
+        Wycofaj wycenę, a klient od razu dowie się, że nie ma na Ciebie co czekać. Zlecenie zostanie
+        na tablicy — jeśli sytuacja się zmieni, złożysz nową wycenę. Powód jest nieobowiązkowy,
+        ale klientowi łatwiej planować, gdy wie, czy chodzi o termin, czy o zakres.
+      </p>
+      <form method="post" action="<%= offer.offer_kind === 'material' ? '/hurtownia' : '/wykonawca' %>/oferty/<%= offer.id %>/wycofaj">
+        <div class="field">
+          <label for="withdraw_reason">Powód (nieobowiązkowy)</label>
+          <input id="withdraw_reason" type="text" name="reason" maxlength="500"
+                 placeholder="np. brak wolnego terminu w tym sezonie">
+        </div>
+        <button class="btn btn-danger" type="submit"
+                onclick="return confirm('Wycofać wycenę <%= offer.number %>? Klient dostanie powiadomienie.')">
+          Wycofaj wycenę
+        </button>
+      </form>
     </div>
   <% } %>
 

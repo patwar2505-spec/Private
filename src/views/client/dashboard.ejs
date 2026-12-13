@@ -36,8 +36,8 @@
               <div class="row small muted">
                 <span class="badge <%= (ST[l.status] || ['badge'])[0] %>"><%= (ST[l.status] || ['', l.status])[1] %></span>
                 <span><%= l.category_path %></span>
-                <span>· <%= cityLabel(l.city) %></span>
-                <% if (l.photo_count) { %><span>· <%= l.photo_count %> zdjęć</span><% } %>
+                <span><%= cityLabel(l.city) %></span>
+                <% if (l.photo_count) { %><span><%= nPhotos(l.photo_count) %></span><% } %>
                 <% if (l.needs_measurement) { %><span class="badge badge-warn">Potrzebny pomiar</span><% } %>
               </div>
             </div>
@@ -51,16 +51,25 @@
             </div>
           </div>
 
+          <%
+            // Zero wycen pokazujemy slowami, nie liczba "0" - klient ma wiedziec,
+            // ze zlecenie dziala, a nie ze cos poszlo zle.
+            const brakWycen = !l.work_offers && !(l.wants_materials && l.material_offers);
+          %>
           <div class="row small">
-            <span class="badge <%= l.work_offers ? 'badge-accent' : '' %>">
-              Wyceny prac: <%= l.work_offers %>
-            </span>
-            <% if (l.wants_materials) { %>
-              <span class="badge <%= l.material_offers ? 'badge-accent' : '' %>">
-                Wyceny materiałów: <%= l.material_offers %>
-              </span>
+            <% if (brakWycen && l.status !== 'draft') { %>
+              <span class="badge">Czeka na wyceny — wykonawcy już je widzą</span>
+            <% } else if (brakWycen) { %>
+              <span class="badge">Szkic — jeszcze nikt go nie widzi</span>
+            <% } else { %>
+              <% if (l.work_offers) { %>
+                <span class="badge badge-accent"><%= nOffers(l.work_offers) %> prac</span>
+              <% } %>
+              <% if (l.wants_materials && l.material_offers) { %>
+                <span class="badge badge-accent"><%= nOffers(l.material_offers) %> materiałów</span>
+              <% } %>
             <% } %>
-            <% if (l.accepted) { %><span class="badge badge-ok">Zaakceptowane: <%= l.accepted %></span><% } %>
+            <% if (l.accepted) { %><span class="badge badge-ok">Wykonawca wybrany</span><% } %>
             <% if (l.work_offers > 1) { %>
               <a class="small" href="/klient/zlecenia/<%= l.id %>/porownanie">Porównaj oferty →</a>
             <% } %>

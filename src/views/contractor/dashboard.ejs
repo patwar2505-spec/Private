@@ -22,6 +22,7 @@
 
   <form class="searchbar" method="get" action="/wykonawca">
     <% if (scope === 'all') { %><input type="hidden" name="widok" value="wszystkie"><% } %>
+    <% if (filters.nowe) { %><input type="hidden" name="nowe" value="1"><% } %>
     <input type="search" name="szukaj" value="<%= filters.szukaj %>"
            placeholder="Szukaj: dach, łazienka, Rybnik, kostka brukowa…" aria-label="Szukaj">
     <button class="btn btn-primary" type="submit">Szukaj</button>
@@ -42,9 +43,30 @@
     </a>
   </div>
 
+  <%
+    // Wykonawca po kilku tygodniach ma wycenione pol tablicy. Jednym kliknieciem
+    // chowa to, czym juz sie zajal, i zostaje z tym, co nowe.
+    const qs = [];
+    if (scope === 'all') qs.push('widok=wszystkie');
+    if (filters.szukaj) qs.push('szukaj=' + encodeURIComponent(filters.szukaj));
+    if (filters.kategoria) qs.push('kategoria=' + encodeURIComponent(filters.kategoria));
+    if (filters.miasto) qs.push('miasto=' + encodeURIComponent(filters.miasto));
+    if (filters.promien) qs.push('promien=' + encodeURIComponent(filters.promien));
+    const bezNowych = '/wykonawca' + (qs.length ? '?' + qs.join('&') : '');
+    const tylkoNowe = '/wykonawca?' + qs.concat('nowe=1').join('&');
+  %>
+  <div class="row small">
+    <% if (filters.nowe) { %>
+      <a class="btn btn-sm btn-accent" href="<%= bezNowych %>">Pokazuję tylko nowe — wróć do wszystkich</a>
+    <% } else { %>
+      <a class="btn btn-sm" href="<%= tylkoNowe %>">Ukryj te, które już wyceniłem</a>
+    <% } %>
+  </div>
+
   <% if (scope === 'all') { %>
     <form class="card card-tight" method="get" action="/wykonawca">
       <input type="hidden" name="widok" value="wszystkie">
+      <% if (filters.nowe) { %><input type="hidden" name="nowe" value="1"><% } %>
       <div class="inline-fields inline-fields-3">
         <div class="field" style="margin:0">
           <label for="kategoria">Kategoria</label>
@@ -89,6 +111,9 @@
       <% } else if (filters.szukaj) { %>
         Nic nie pasuje do „<%= filters.szukaj %>”.
         <div style="margin-top:.75rem"><a class="btn btn-primary" href="/wykonawca?widok=wszystkie">Pokaż wszystkie zlecenia</a></div>
+      <% } else if (filters.nowe) { %>
+        Wyceniłeś już wszystko, co tu jest. Nowe zlecenia pokażą się same.
+        <div style="margin-top:.75rem"><a class="btn btn-primary" href="<%= bezNowych %>">Pokaż też wycenione</a></div>
       <% } else { %>
         Nie ma aktualnie żadnych zleceń spełniających te filtry.
       <% } %>
@@ -104,18 +129,18 @@
                 <span class="badge badge-brand"><%= l.category_path %></span>
                 <span><%= cityLabel(l.city) %></span>
                 <% if (l.distance_label) { %>
-                  <span class="badge <%= l.in_area ? 'badge-ok' : '' %>"><%= l.distance_label %> od Ciebie</span>
+                  <span class="badge <%= l.in_area ? 'badge-ok' : '' %>"><%= l.distance_label %></span>
                 <% } %>
                 <% if (scope === 'all' && l.matched) { %><span class="badge badge-ok">w moim obszarze i branży</span><% } %>
                 <% if (scope === 'all' && !l.category_match) { %><span class="badge">inna branża</span><% } %>
                 <% if (l.invited) { %><span class="badge badge-accent">zaproszenie od klienta</span><% } %>
-                <% if (l.photo_count) { %><span>· <%= l.photo_count %> zdjęć</span><% } %>
+                <% if (l.photo_count) { %><span><%= nPhotos(l.photo_count) %></span><% } %>
                 <% if (l.needs_measurement) { %><span class="badge badge-warn">Potrzebny pomiar</span><% } %>
               </div>
             </div>
             <div class="row">
               <% if (l.my_offer) { %>
-                <a class="btn btn-sm" href="/wykonawca/oferty/<%= l.my_offer.id %>">Moja wycena <%= l.my_offer.number %></a>
+                <a class="btn btn-sm" href="/wykonawca/oferty/<%= l.my_offer.id %>">Już wyceniłeś — <%= l.my_offer.number %></a>
               <% } else { %>
                 <a class="btn btn-sm btn-accent" href="/wykonawca/zlecenia/<%= l.id %>/wycena">Złóż wycenę</a>
               <% } %>

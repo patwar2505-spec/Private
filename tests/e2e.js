@@ -567,6 +567,105 @@ async function login(email, password = 'demo1234') {
   check('Wyszukiwarka bez trafień tłumaczy, czego brakuje',
     /Nic nie pasuje do/.test(notFound.text));
 
+  // --- Język: liczebniki odmienione, zero wycen powiedziane po ludzku ---
+  const pl = require('../src/lib/plural');
+  check('Odmiana liczebników: 1 zdjęcie, 2 zdjęcia, 5 zdjęć',
+    pl.photos(1) === '1 zdjęcie' && pl.photos(2) === '2 zdjęcia' && pl.photos(5) === '5 zdjęć');
+  check('Odmiana łapie wyjątek 12–14 i setki',
+    pl.photos(12) === '12 zdjęć' && pl.photos(22) === '22 zdjęcia' && pl.photos(112) === '112 zdjęć');
+  check('Odmiana wycen: 1 wycena, 3 wyceny, 7 wycen',
+    pl.offers(1) === '1 wycena' && pl.offers(3) === '3 wyceny' && pl.offers(7) === '7 wycen');
+
+  const boardWyk = await wykonawca.req('/wykonawca?widok=wszystkie');
+  check('Nigdzie nie ma „1 zdjęć” na tablicy wykonawcy', !/1 zdjęć/.test(boardWyk.text));
+  check('Zlecenie w tej samej miejscowości opisujemy „na miejscu”, nie „0 km”',
+    !/0 km/.test(boardWyk.text), 'ktoś pokazuje 0 km');
+
+  const panelKl = await klient.req('/klient');
+  check('Nigdzie nie ma „1 zdjęć” w panelu klienta', !/1 zdjęć/.test(panelKl.text));
+  check('Zlecenie bez wycen mówi, że czeka, zamiast pokazywać zero',
+    /Czeka na wyceny/.test(panelKl.text) && !/Wyceny prac: 0/.test(panelKl.text));
+
+  // --- Filtr „ukryj to, co już wyceniłem” ---
+  const wszystkie = await wykonawca.req('/wykonawca?widok=wszystkie');
+  const idsWszystkie = new Set([...wszystkie.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1]));
+  const tylkoNowe = await wykonawca.req('/wykonawca?widok=wszystkie&nowe=1');
+  const idsNowe = new Set([...tylkoNowe.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1]));
+  check('Filtr „ukryj wycenione” jest na tablicy', /nowe=1/.test(wszystkie.text));
+  check('Filtr odsiewa zlecenia z moją wyceną',
+    idsNowe.size < idsWszystkie.size && [...idsNowe].every((i) => idsWszystkie.has(i)),
+    `wszystkie ${idsWszystkie.size}, po filtrze ${idsNowe.size}`);
+  check('Po filtrze nie zostaje ani jedno „Już wyceniłeś”', !/Już wyceniłeś/.test(tylkoNowe.text));
+  check('Filtr nie gubi się przy wyszukiwaniu',
+    /name="nowe" value="1"/.test(tylkoNowe.text), 'brak ukrytego pola w wyszukiwarce');
+
+  // --- Wycofanie wyceny (status „withdrawn” wreszcie osiągalny) ---
+  // Wykonawca składa świeżą wycenę do wolnego zlecenia, po czym ją wycofuje.
+  // Świeże zlecenie, żeby wycofanie nie zależało od tego, co zostało po innych testach.
+  const freshRes = await klient.req('/klient/nowe', {
+    method: 'POST',
+    form: { category_id: form.category_id, title: 'Zlecenie do wycofania wyceny', city: 'Rybnik',
+            description: 'Zlecenie testowe na potrzeby wycofania wyceny.', action: 'publish' },
+  });
+  const wolneId = freshRes.status === 302 ? Number((freshRes.location || '').match(/zlecenia\/(\d+)/)[1]) : null;
+  if (wolneId) {
+    const made = await wykonawca.req(`/wykonawca/zlecenia/${wolneId}/wycena`, {
+      method: 'POST',
+      form: { variant: 'labor_only', price_min_labor_only: '5000', term: '2 tygodnie' },
+    });
+    const newOfferId = Number((made.location || '').match(/oferty\/(\d+)/)[1]);
+    const before = await wykonawca.req(`/wykonawca/oferty/${newOfferId}`);
+    check('Wykonawca widzi możliwość wycofania czekającej wyceny', /Wycofaj wycenę/.test(before.text));
+
+    const out = await wykonawca.req(`/wykonawca/oferty/${newOfferId}/wycofaj`, {
+      method: 'POST', form: { reason: 'Brak wolnego terminu w tym sezonie' },
+    });
+    check('Wycofanie przechodzi', out.status === 302, `status ${out.status}`);
+    const after = await wykonawca.req(`/wykonawca/oferty/${newOfferId}`);
+    check('Wycena jest oznaczona jako wycofana', /Wycofana/.test(after.text));
+    check('Powód wycofania jest zapisany', /Brak wolnego terminu/.test(after.text));
+    check('Wycofanej wyceny nie da się wycofać drugi raz', !/Wycofaj wycenę/.test(after.text));
+
+    const klientWidzi = await klient.req(`/klient/zlecenia/${wolneId}`);
+    check('Klient widzi, że wykonawca się wycofał', /wycofał tę wycenę/.test(klientWidzi.text));
+    const proba = await klient.req(`/klient/oferty/${newOfferId}/akceptuj`, { method: 'POST', form: {} });
+    const poProbie = await klient.req(`/klient/oferty/${newOfferId}`);
+    check('Klient nie zaakceptuje wycofanej wyceny',
+      proba.status === 302 && !/Oferta zaakceptowana/.test(poProbie.text) && /Wycofana/.test(poProbie.text));
+
+    const obcy = await dekarz.req(`/wykonawca/oferty/${newOfferId}/wycofaj`, { method: 'POST', form: {} });
+    check('Cudzej wyceny nie wycofasz', obcy.status === 404, `status ${obcy.status}`);
+
+    const znowu = await wykonawca.req(`/wykonawca/zlecenia/${wolneId}/wycena`);
+    check('Po wycofaniu wykonawca może złożyć nową wycenę', znowu.status === 200, `status ${znowu.status}`);
+  } else {
+    results.push('  —    Test wycofania pominięty (brak wolnego zlecenia)');
+  }
+
+  const przyjeta = await wykonawca.req('/wykonawca/oferty/1');
+  check('Zaakceptowanej wyceny nie wycofuje się jednym kliknięciem',
+    !/Wycofaj wycenę/.test(przyjeta.text) || !/Zaakceptowana/.test(przyjeta.text));
+
+  // Hurtownia wycofuje tak samo jak wykonawca — ten sam mechanizm, inna rola.
+  const mojeHurt = await hurtownia.req('/hurtownia/wyceny');
+  const hurtIds = [...new Set([...mojeHurt.text.matchAll(/\/hurtownia\/oferty\/(\d+)/g)].map((m) => m[1]))];
+  let hurtPending = null;
+  for (const id of hurtIds) {
+    const page = await hurtownia.req(`/hurtownia/oferty/${id}`);
+    if (/Wycofaj wycenę/.test(page.text)) { hurtPending = id; break; }
+  }
+  if (hurtPending) {
+    const out = await hurtownia.req(`/hurtownia/oferty/${hurtPending}/wycofaj`, {
+      method: 'POST', form: { reason: 'Towar niedostępny u producenta' },
+    });
+    check('Hurtownia też wycofa swoją wycenę', out.status === 302, `status ${out.status}`);
+    const after = await hurtownia.req(`/hurtownia/oferty/${hurtPending}`);
+    check('Wycena hurtowni jest wycofana z powodem',
+      /Wycofana/.test(after.text) && /Towar niedostępny/.test(after.text));
+  } else {
+    results.push('  —    Test wycofania u hurtowni pominięty (brak wyceny czekającej na decyzję)');
+  }
+
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);
   process.exit(fail ? 1 : 0);

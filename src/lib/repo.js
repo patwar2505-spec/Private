@@ -146,7 +146,7 @@ const profileCategoryIds = (userId) =>
  *        'all'     — wszystkie aktualne, z opcjonalnymi filtrami ręcznymi
  */
 function listingsForProvider(user, opts = {}) {
-  const { kind = 'work', scope = 'matched', categoryId = null, city = null, maxKm = null, q = null } = opts;
+  const { kind = 'work', scope = 'matched', categoryId = null, city = null, maxKm = null, q = null, onlyNew = false } = opts;
 
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id);
   const myCats = profileCategoryIds(user.id);
@@ -172,7 +172,9 @@ function listingsForProvider(user, opts = {}) {
       ...l,
       category_path: categoryPath(l.category_id),
       distance_km: distance,
-      distance_label: distance === null ? null : `${Math.round(distance)} km`,
+      // Pelna fraza, nie samo "0 km" - wykonawca ma od razu wiedziec, czy to u niego.
+      distance_label:
+        distance === null ? null : Math.round(distance) === 0 ? 'na miejscu' : `${Math.round(distance)} km od Ciebie`,
       in_area: inArea,
       category_match: categoryMatch,
       matched: inArea && categoryMatch,
@@ -183,6 +185,10 @@ function listingsForProvider(user, opts = {}) {
   });
 
   let out = enriched;
+
+  // "Tylko te, ktorych jeszcze nie wycenilem" - dziala na obu zakladkach,
+  // bo wykonawca z czasem ma wycenione pol tablicy i szuka tego, co nowe.
+  if (onlyNew) out = out.filter((l) => !l.my_offer);
 
   // Wyszukiwarka dziala na obu zakladkach - jak na kazdej tablicy ogloszen.
   const phrase = (q || '').trim().toLowerCase();

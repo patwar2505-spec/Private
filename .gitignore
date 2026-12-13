@@ -6,3 +6,6 @@ uploads/*
 !uploads/.gitkeep
 .env
 *.log
+
+# paczki z kopia projektu, tworzone doraznie
+*.zip

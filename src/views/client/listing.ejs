@@ -116,6 +116,9 @@
                 <% if (o.can_review) { %>
                   <a class="btn btn-sm btn-primary" href="/klient/oferty/<%= o.id %>">Wystaw opinię</a>
                 <% } %>
+                <% if (o.status === 'withdrawn') { %>
+                  <span class="small muted">Wykonawca wycofał tę wycenę<% if (o.reject_reason) { %>: <%= o.reject_reason %><% } %></span>
+                <% } %>
                 <% if (o.status === 'rejected' && o.reject_reason) { %>
                   <span class="small muted">Powód odrzucenia: <%= o.reject_reason %></span>
                 <% } %>

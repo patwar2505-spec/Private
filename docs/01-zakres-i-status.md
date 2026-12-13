@@ -96,6 +96,9 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Po akceptacji obie strony dostają dane kontaktowe, oferent dostaje powiadomienie o wyborze.
 - **[G]** Odrzucenie z listy powodów ze specyfikacji, pojedynczo i hurtem; każdy oferent widzi decyzję i powód własnej oferty.
 - **[G]** Zaktualizowana wersja po pomiarze — poprzednia trafia do historii, numer oferty zachowany z sufiksem wersji.
+- **[G]** Wycofanie własnej wyceny przez wykonawcę i hurtownię, z nieobowiązkowym powodem. Klient dostaje
+  powiadomienie i widzi powód przy ofercie; wycofanej wyceny nie da się zaakceptować, a wystawca może
+  później złożyć nową. Wyceny już wybranej nie wycofuje się jednym kliknięciem — tam odsyłamy do rozmowy.
 - **[G]** Historia wycen z numerem, treścią, ceną, zakresem i warunkami.
 
 ## 10. Oceny i komentarze
@@ -127,6 +130,12 @@ Rzeczy, o które nie prosiłeś wprost, ale które wychodzą z problemu opisaneg
 - **[G]** Podpowiedzi zależne od kategorii: co zmierzyć, jakie zdjęcia zrobić, o co zapytają wykonawcy,
   na co uważać przy ofertach. 378 wpisów w bazie, edytowalnych z panelu administratora,
   z dziedziczeniem po kategorii nadrzędnej.
+- **[G]** Odmiana liczebników po polsku w całym interfejsie — „1 zdjęcie”, „2 zdjęcia”, „5 zdjęć”,
+  nigdy „1 zdjęć”. Zero wycen jest powiedziane słowami („Czeka na wyceny — wykonawcy już je widzą”),
+  zamiast świecić zerem jak błąd. Zlecenie w miejscowości wykonawcy opisujemy jako „na miejscu”,
+  nie „0 km od Ciebie”.
+- **[G]** Wykonawca jednym kliknięciem chowa z tablicy zlecenia, które już wycenił („Ukryj te, które
+  już wyceniłem”) — po kilku tygodniach to połowa listy.
 - **[G]** Wzór opisu dla kategorii, wstawiany do formularza jednym kliknięciem.
 - **[G]** Miernik kompletności ogłoszenia z informacją, czego brakuje.
 - **[G]** Wyliczenia pomocnicze w formularzu: powierzchnia robót, zapas materiału, liczba przęseł.
