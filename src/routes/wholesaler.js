@@ -5,6 +5,7 @@ const { requireRole } = require('../lib/auth');
 const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
+const { clip, LIMITS } = require('../lib/text');
 const { parseItems, num, round2 } = require('../lib/items');
 const { withdrawOffer } = require('../lib/offer-actions');
 const { formatArea } = require('../lib/geo');
@@ -150,11 +151,11 @@ router.post('/zapytania/:id/wycena', (req, res) => {
       .run(
         number, listing.id, req.user.id,
         req.body.estimate_type === 'koncowa' ? 'koncowa' : 'orientacyjna',
-        (req.body.term || '').trim() || null,
-        (req.body.valid_until || '').trim() || null,
-        (req.body.scope || '').trim() || null,
-        deliveryCost, (req.body.delivery_term || '').trim() || null,
-        (req.body.availability || '').trim() || null,
+        clip(req.body.term, LIMITS.term),
+        clip(req.body.valid_until, LIMITS.term),
+        clip(req.body.scope, LIMITS.scope),
+        deliveryCost, clip(req.body.delivery_term, LIMITS.term),
+        clip(req.body.availability, LIMITS.note),
         parent ? (parent.version || 1) + 1 : 1, parent ? parent.id : null
       );
     const id = info.lastInsertRowid;
@@ -180,6 +181,14 @@ router.post('/zapytania/:id/wycena', (req, res) => {
   if (!hasPrice) hints.push('bez ceny klient zobaczy „cena do ustalenia” — dopisz ją w aktualizacji, gdy sprawdzisz stany');
   if (!items.length && typedTotal !== null) hints.push('rozpisane pozycje pomagają klientowi porównać ofertę z inną hurtownią');
   if (!(req.body.delivery_term || '').trim()) hints.push('termin dostawy bywa ważniejszy od ceny');
+  // Minus przed cena to prawie na pewno literowka, a nie ryczalt. Nie blokujemy
+  // wysylki - tylko mowimy, co klient zobaczy, zeby dalo sie to poprawic.
+  const ceny = [req.body.total_price, req.body.delivery_cost]
+    .concat(items.map((it) => it.unit_price), items.map((it) => it.total))
+    .map((x) => Number(String(x === null || x === undefined ? '' : x).replace(',', '.')))
+    .filter((x) => Number.isFinite(x));
+  if (ceny.some((v) => v < 0)) hints.push('któraś cena wyszła ujemna — klient zobaczy ją z minusem, sprawdź, czy to nie literówka');
+  if (ceny.some((v) => v > 50000000)) hints.push('cena wygląda na wpisaną z przypadkowym zerem — sprawdź rząd wielkości');
   const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ') + '. Wszystko działa też bez tego.') : '';
 
   res.redirect(
@@ -255,9 +264,9 @@ router.post('/profil', (req, res) => {
        city = COALESCE(?, city), lat = COALESCE(?, lat), lon = COALESCE(?, lon),
        radius_km = ?, alerts_on = ?, updated_at = datetime('now') WHERE user_id = ?`
   ).run(
-    (req.body.display_name || '').trim() || 'Hurtownia',
-    (req.body.nip || '').trim() || null,
-    (req.body.description || '').trim() || null,
+    clip(req.body.display_name, LIMITS.name) || 'Hurtownia',
+    clip(req.body.nip, LIMITS.term),
+    clip(req.body.description, LIMITS.description),
     city ? city.name : null, city ? city.lat : null, city ? city.lon : null,
     radius, req.body.alerts_on ? 1 : 0, req.user.id
   );

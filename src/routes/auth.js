@@ -1,6 +1,8 @@
 'use strict';
 const express = require('express');
 const db = require('../lib/db');
+const { clip, LIMITS } = require('../lib/text');
+const throttle = require('../lib/throttle');
 const {
   hashPassword, verifyPassword, createSession, destroySession,
   SESSION_COOKIE, requireLogin,
@@ -66,7 +68,7 @@ router.post('/rejestracja', (req, res) => {
   const result = db.transaction(() => {
     const info = db
       .prepare('INSERT INTO users (role, email, pass_hash, full_name, phone) VALUES (?, ?, ?, ?, ?)')
-      .run(role, email.toLowerCase().trim(), hashPassword(password), full_name.trim(), (phone || '').trim() || null);
+      .run(role, email.toLowerCase().trim(), hashPassword(password), clip(full_name, LIMITS.name) || '', clip(phone, LIMITS.term));
     const userId = info.lastInsertRowid;
 
     if (needsProfile) {
@@ -78,8 +80,8 @@ router.post('/rejestracja', (req, res) => {
         userId,
         role === 'contractor' && req.body.entity_type === 'person' ? 'person' : 'company',
         req.body.display_name.trim(),
-        (req.body.nip || '').trim() || null,
-        (req.body.description || '').trim() || null,
+        clip(req.body.nip, LIMITS.term),
+        clip(req.body.description, LIMITS.description),
         city.name, city.lat, city.lon, radius
       );
       const cats = [].concat(req.body.categories || []).map(Number).filter(Boolean);
@@ -102,8 +104,22 @@ router.get('/logowanie', (req, res) => {
 
 router.post('/logowanie', (req, res) => {
   const { email, password } = req.body;
+  const ip = req.ip || (req.socket && req.socket.remoteAddress) || '';
+
+  // Seria pomylek pod rzad to albo zgadywanie hasla, albo ktos naprawde go nie
+  // pamieta. W obu przypadkach minuta przerwy nikomu nie szkodzi.
+  const gate = throttle.check(email, ip);
+  if (!gate.allowed) {
+    return res.status(429).render('auth/login', {
+      title: 'Zaloguj się',
+      error: `Za dużo nieudanych prób. Spróbuj ponownie za ${gate.secondsLeft} s — albo odzyskaj hasło.`,
+      next: req.body.next || '', email: email || '',
+    });
+  }
+
   const user = db.prepare('SELECT * FROM users WHERE email = ? AND deleted_at IS NULL').get(String(email || '').toLowerCase().trim());
   if (!user || !verifyPassword(password || '', user.pass_hash)) {
+    throttle.fail(email, ip);
     return res.status(401).render('auth/login', {
       title: 'Zaloguj się', error: 'Nieprawidłowy e-mail lub hasło.', next: req.body.next || '', email: email || '',
     });
@@ -113,6 +129,7 @@ router.post('/logowanie', (req, res) => {
       title: 'Zaloguj się', error: 'To konto zostało zablokowane przez administratora.', next: '', email: email || '',
     });
   }
+  throttle.succeed(email, ip);
   setSessionCookie(res, createSession(user.id));
   const home = { client: '/klient', contractor: '/wykonawca', wholesaler: '/hurtownia', admin: '/admin' }[user.role];
   const target = req.body.next && req.body.next.startsWith('/') ? req.body.next : home;

@@ -28,7 +28,7 @@
       <span>·</span>
       <span>Zlecenie #<%= listing.id %> — <%= listing.title %></span>
     </div>
-    <button class="btn btn-sm" type="button" onclick="window.print()">Drukuj / zapisz PDF</button>
+    <button class="btn btn-sm" type="button" data-print>Drukuj / zapisz PDF</button>
   </div>
   <div class="print-only print-header">
     <strong>Budujemy</strong> — oferta <%= offer.number %> do zlecenia #<%= listing.id %> „<%= listing.title %>”, <%= cityLabel(listing.city) %>.
@@ -283,7 +283,7 @@
                  placeholder="np. brak wolnego terminu w tym sezonie">
         </div>
         <button class="btn btn-danger" type="submit"
-                onclick="return confirm('Wycofać wycenę <%= offer.number %>? Klient dostanie powiadomienie.')">
+                data-confirm="Wycofać wycenę <%= offer.number %>? Klient dostanie powiadomienie.">
           Wycofaj wycenę
         </button>
       </form>

@@ -330,3 +330,7 @@ table.data input.calc:not(:placeholder-shown) { background: #fff; font-weight: 6
 /* Cichy przycisk: dziala, ale nie konkuruje wzrokowo z glowna akcja na karcie */
 .btn-ghost { background: transparent; border-color: transparent; color: var(--ink-3); }
 .btn-ghost:hover { background: var(--line-2); border-color: var(--line); color: var(--ink); }
+
+/* Jedno bardzo dlugie slowo (wklejony link, ciag znakow) nie moze rozpychac
+   listy na bok. Dotyczy tytulow i tresci pisanych przez uzytkownikow. */
+h1, h2, h3, .card p, .card .small, td, .badge { overflow-wrap: anywhere; }

@@ -6,6 +6,7 @@ const { upload } = require('../lib/upload');
 const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
+const { clip, LIMITS } = require('../lib/text');
 
 const router = express.Router();
 router.use(requireRole('client'));
@@ -107,7 +108,7 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
   // Nic tutaj nie blokuje wystawienia. Brakujace dane uzupelniamy sensownym
   // domyslnym, a klient widzi delikatna podpowiedz juz na gotowym ogloszeniu.
   const city = db.prepare('SELECT * FROM cities WHERE name = ?').get(req.body.city);
-  const title = (req.body.title || '').trim() || autoTitle(category, city);
+  const title = clip(req.body.title, LIMITS.title) || autoTitle(category, city);
 
   const publish = req.body.action === 'publish';
   const wantsMaterials = req.body.wants_materials ? 1 : 0;
@@ -122,12 +123,12 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
-        req.user.id, category.id, title, (req.body.description || '').trim() || null,
+        req.user.id, category.id, title, clip(req.body.description, LIMITS.description),
         city ? city.name : '', city ? city.lat : null, city ? city.lon : null,
-        (req.body.address_private || '').trim() || null,
-        (req.body.preferred_term || '').trim() || null,
+        clip(req.body.address_private, LIMITS.note),
+        clip(req.body.preferred_term, LIMITS.term),
         req.body.needs_measurement ? 1 : 0,
-        wantsMaterials, (req.body.materials_list || '').trim() || null,
+        wantsMaterials, clip(req.body.materials_list, LIMITS.materials_list),
         publish ? 'open' : 'draft',
         publish && wantsMaterials ? 'open' : 'none',
         publish ? new Date().toISOString() : null
@@ -318,7 +319,7 @@ router.post('/zlecenia/:id/materialy', (req, res) => {
   if (!listing) return;
   const on = req.body.state === 'on';
   db.prepare('UPDATE listings SET wants_materials = ?, material_status = ?, materials_list = COALESCE(?, materials_list) WHERE id = ?')
-    .run(on ? 1 : 0, on ? 'open' : 'none', (req.body.materials_list || '').trim() || null, listing.id);
+    .run(on ? 1 : 0, on ? 'open' : 'none', clip(req.body.materials_list, LIMITS.materials_list), listing.id);
   let n = 0;
   if (on) n = notify.notifyNewMaterialRequest(repo.getListing(listing.id));
   res.redirect(
@@ -419,7 +420,7 @@ router.post('/oferty/:id/odrzuc', (req, res) => {
   if (!access.ownsListing(req.user, listing)) {
     return res.status(403).render('error', { title: 'Brak dostępu', code: 403, message: 'Nie możesz decydować o cudzych ofertach.' });
   }
-  const reason = (req.body.reason || '').trim() || 'Bez podania powodu';
+  const reason = clip(req.body.reason, LIMITS.reason) || 'Bez podania powodu';
   if (offer.status === 'pending') {
     db.prepare("UPDATE offers SET status='rejected', reject_reason=?, decided_at=datetime('now') WHERE id = ?").run(reason, offer.id);
     notify.notify(
@@ -435,7 +436,7 @@ router.post('/oferty/:id/odrzuc', (req, res) => {
 router.post('/zlecenia/:id/odrzuc-pozostale', (req, res) => {
   const listing = ownListingOr403(req, res);
   if (!listing) return;
-  const reason = (req.body.reason || '').trim() || 'Wybrałem inną ofertę';
+  const reason = clip(req.body.reason, LIMITS.reason) || 'Wybrałem inną ofertę';
   const kind = req.body.kind === 'material' ? 'material' : 'work';
 
   const pending = db
@@ -468,7 +469,7 @@ router.post('/zaproszenia', (req, res) => {
   const exists = db.prepare('SELECT 1 FROM invitations WHERE listing_id = ? AND contractor_id = ?').get(listing.id, contractor.id);
   if (!exists) {
     db.prepare('INSERT INTO invitations (listing_id, client_id, contractor_id, message) VALUES (?, ?, ?, ?)')
-      .run(listing.id, req.user.id, contractor.id, (req.body.message || '').trim() || null);
+      .run(listing.id, req.user.id, contractor.id, clip(req.body.message, LIMITS.note));
     notify.notify(
       contractor.id, 'invitation', 'Zaproszenie do wyceny',
       `${listing.title} — ${listing.city}`, `/wykonawca/zlecenia/${listing.id}`
@@ -491,7 +492,7 @@ router.post('/oferty/:id/opinia', (req, res) => {
   const rating = Math.max(1, Math.min(5, parseInt(req.body.rating, 10) || 0));
   db.prepare(
     'INSERT INTO reviews (offer_id, listing_id, author_id, target_id, rating, comment) VALUES (?, ?, ?, ?, ?, ?)'
-  ).run(offer.id, offer.listing_id, req.user.id, offer.offerer_id, rating, (req.body.comment || '').trim() || null);
+  ).run(offer.id, offer.listing_id, req.user.id, offer.offerer_id, rating, clip(req.body.comment, LIMITS.description));
 
   notify.notify(offer.offerer_id, 'review', 'Nowa opinia', `Klient wystawił ocenę ${rating}/5 do oferty ${offer.number}.`, '/powiadomienia');
   res.redirect(`/klient/oferty/${offer.id}?ok=` + encodeURIComponent('Dziękujemy za opinię.'));

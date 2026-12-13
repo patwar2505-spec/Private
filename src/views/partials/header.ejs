@@ -43,7 +43,7 @@
         <% } %>
       </nav>
 
-      <button class="nav-toggle" type="button" aria-label="Menu" onclick="document.getElementById('navm').classList.toggle('open')">☰</button>
+      <button class="nav-toggle" type="button" aria-label="Menu" data-nav-toggle="navm">☰</button>
     </div>
     <div class="nav-mobile" id="navm">
       <% nav.forEach(([href, label]) => { %>

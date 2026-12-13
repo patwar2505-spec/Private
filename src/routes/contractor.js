@@ -6,6 +6,7 @@ const { upload } = require('../lib/upload');
 const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
+const { clip, LIMITS } = require('../lib/text');
 const { parseItems } = require('../lib/items');
 const templates = require('../lib/templates');
 const { withdrawOffer } = require('../lib/offer-actions');
@@ -251,10 +252,10 @@ router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) 
       .run(
         number, listing.id, req.user.id,
         req.body.estimate_type === 'koncowa' ? 'koncowa' : 'orientacyjna',
-        (req.body.term || '').trim() || null,
-        (req.body.valid_until || '').trim() || null,
-        (req.body.scope || '').trim() || null,
-        (req.body.extra_costs || '').trim() || null,
+        clip(req.body.term, LIMITS.term),
+        clip(req.body.valid_until, LIMITS.term),
+        clip(req.body.scope, LIMITS.scope),
+        clip(req.body.extra_costs, LIMITS.scope),
         parent ? (parent.version || 1) + 1 : 1,
         parent ? parent.id : null,
         invitation ? 1 : 0
@@ -271,7 +272,7 @@ router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) 
         req.body[`price_min_${v}`] ? Number(req.body[`price_min_${v}`]) : null,
         isRange && req.body[`price_max_${v}`] ? Number(req.body[`price_max_${v}`]) : null,
         isRange,
-        (req.body[`scope_${v}`] || '').trim() || null,
+        clip(req.body[`scope_${v}`], LIMITS.scope),
         i
       );
     });
@@ -310,6 +311,14 @@ router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) 
   // Jednorazowa zachęta: kto rozpisał wycenę, ten nie musi pisać jej drugi raz.
   if (items.length >= 2 && !templates.listFor(req.user.id).length)
     hints.push('tę rozpiskę możesz zapisać jako szablon i wstawić ją przy kolejnej wycenie');
+  // Minus przed cena to prawie na pewno literowka, a nie ryczalt. Nie blokujemy
+  // wysylki - tylko mowimy, co klient zobaczy, zeby dalo sie to poprawic.
+  const ceny = variantsWanted
+    .flatMap((v) => [req.body[`price_min_${v}`], req.body[`price_max_${v}`]])
+    .map((x) => Number(String(x || '').replace(',', '.')))
+    .filter((x) => Number.isFinite(x));
+  if (ceny.some((v) => v < 0)) hints.push('któraś cena wyszła ujemna — klient zobaczy ją z minusem, sprawdź, czy to nie literówka');
+  if (ceny.some((v) => v > 50000000)) hints.push('cena wygląda na wpisaną z przypadkowym zerem — sprawdź rząd wielkości');
   const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ') + '. Wszystko działa też bez tego.') : '';
 
   res.redirect(
@@ -400,10 +409,10 @@ router.post('/profil', (req, res) => {
        radius_km = ?, alerts_on = ?, updated_at = datetime('now')
      WHERE user_id = ?`
   ).run(
-    (req.body.display_name || '').trim() || 'Profil',
+    clip(req.body.display_name, LIMITS.name) || 'Profil',
     req.body.entity_type === 'person' ? 'person' : 'company',
-    (req.body.nip || '').trim() || null,
-    (req.body.description || '').trim() || null,
+    clip(req.body.nip, LIMITS.term),
+    clip(req.body.description, LIMITS.description),
     city ? city.name : null, city ? city.lat : null, city ? city.lon : null,
     radius, req.body.alerts_on ? 1 : 0, req.user.id
   );
@@ -420,7 +429,7 @@ router.post('/profil', (req, res) => {
 
 router.post('/profil/galeria', upload.array('gallery', 10), (req, res) => {
   const ins = db.prepare('INSERT INTO photos (gallery_user, stored_name, original_name, mime, caption) VALUES (?, ?, ?, ?, ?)');
-  for (const f of req.files || []) ins.run(req.user.id, f.filename, f.originalname, f.mimetype, (req.body.caption || '').trim() || null);
+  for (const f of req.files || []) ins.run(req.user.id, f.filename, f.originalname, f.mimetype, clip(req.body.caption, LIMITS.note));
   res.redirect('/wykonawca/profil?ok=' + encodeURIComponent('Zdjęcia dodane do galerii realizacji.'));
 });
 

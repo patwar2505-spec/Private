@@ -13,6 +13,29 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use(express.json({ limit: '2mb' }));
+// Naglowki bezpieczenstwa. Strona nie laduje niczego z zewnatrz i nie ma
+// skryptow w atrybutach, wiec polityke mozna ustawic ostro: przegladarka
+// wykona wylacznie nasze pliki .js, a strony nie da sie osadzic w ramce.
+app.use((_req, res, next) => {
+  res.setHeader(
+    'Content-Security-Policy',
+    [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",   // style w atrybutach zostaja
+      "img-src 'self' data:",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "base-uri 'none'",
+      "object-src 'none'",
+    ].join('; ')
+  );
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'same-origin');
+  next();
+});
+
 app.use('/static', express.static(path.join(__dirname, '..', 'public')));
 
 // Lekki parser ciasteczek — jedno ciasteczko sesyjne, bez dodatkowej zależności.

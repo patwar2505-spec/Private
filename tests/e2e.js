@@ -42,7 +42,7 @@ function session() {
       }
       const ct = res.headers.get('content-type') || '';
       const text = ct.includes('text') || ct.includes('json') ? await res.text() : '';
-      return { status: res.status, location: res.headers.get('location'), text };
+      return { status: res.status, location: res.headers.get('location'), headers: res.headers, text };
     },
   };
 }
@@ -861,6 +861,90 @@ async function login(email, password = 'demo1234') {
   } else {
     results.push('  —    Test ukrywania u hurtowni pominięty (brak zapytań)');
   }
+
+  // --- Odporność: limity długości, ograniczenie prób logowania, nagłówki ---
+  const pl2 = require('../src/lib/text');
+  check('Tekst dłuższy niż limit jest przycinany, nie odrzucany',
+    pl2.clip('x'.repeat(5000), 160).length === 160 && pl2.clip('  ', 10) === null);
+
+  const dlugi = 'A'.repeat(50000);
+  const przyciete = await klient.req('/klient/nowe', {
+    method: 'POST',
+    form: { category_id: form.category_id, title: dlugi, city: 'Rybnik', description: dlugi, action: 'publish' },
+  });
+  check('Zlecenie z gigantycznym tytułem wychodzi (nic nie blokuje)', przyciete.status === 302,
+    `status ${przyciete.status}`);
+  const dlugiId = Number((przyciete.location || '').match(/zlecenia\/(\d+)/)[1]);
+  const dlugaStrona = await klient.req(`/klient/zlecenia/${dlugiId}`);
+  const tytulZeStrony = (dlugaStrona.text.match(/<title>([^<]*)<\/title>/) || ['', ''])[1];
+  check('Tytuł w bazie jest przycięty do rozsądnej długości',
+    dlugaStrona.status === 200 && tytulZeStrony.length < 300, `długość tytułu: ${tytulZeStrony.length}`);
+  const panelZDlugim = await klient.req('/klient');
+  check('Panel z takim zleceniem nadal się otwiera', panelZDlugim.status === 200, `status ${panelZDlugim.status}`);
+  await klient.req(`/klient/zlecenia/${dlugiId}/wycofaj`, { method: 'POST', form: {} });
+
+  // Treść użytkownika nigdy nie trafia do HTML jako kod.
+  const zlosliwy = await klient.req('/klient/nowe', {
+    method: 'POST',
+    form: { category_id: form.category_id, title: 'Test <img src=x onerror=alert(1)>', city: 'Rybnik',
+            description: '<script>alert(2)</script>', action: 'publish' },
+  });
+  const xssId = Number((zlosliwy.location || '').match(/zlecenia\/(\d+)/)[1]);
+  const xssStrona = await klient.req(`/klient/zlecenia/${xssId}`);
+  check('Znacznik <img> z treści użytkownika jest zescapowany',
+    !/<img src=x onerror/.test(xssStrona.text) && /&lt;img/.test(xssStrona.text));
+  check('Znacznik <script> z treści użytkownika jest zescapowany',
+    !/<script>alert\(2\)/.test(xssStrona.text));
+  const xssTablica = await wykonawca.req('/wykonawca?widok=wszystkie');
+  check('To samo na tablicy wykonawcy', !/<img src=x onerror/.test(xssTablica.text));
+  await klient.req(`/klient/zlecenia/${xssId}/wycofaj`, { method: 'POST', form: {} });
+
+  // Ujemna cena: nie blokujemy wysłania, ale mówimy wykonawcy, co klient zobaczy.
+  const doCeny = await klient.req('/klient/nowe', {
+    method: 'POST',
+    form: { category_id: form.category_id, title: 'Zlecenie do testu ceny', city: 'Rybnik', action: 'publish' },
+  });
+  const cenaId = Number((doCeny.location || '').match(/zlecenia\/(\d+)/)[1]);
+  const ujemna = await wykonawca.req(`/wykonawca/zlecenia/${cenaId}/wycena`, {
+    method: 'POST', form: { variant: 'labor_only', price_min_labor_only: '-5000', term: '1 tydzień' },
+  });
+  check('Wycena z ujemną ceną i tak wychodzi', ujemna.status === 302, `status ${ujemna.status}`);
+  check('Ale wykonawca dostaje podpowiedź o minusie',
+    /ujemna/.test(decodeURIComponent(ujemna.location || '')), ujemna.location || '');
+  const zZerem = await wykonawca.req(`/wykonawca/zlecenia/${cenaId}/wycena?aktualizacja=1`, {
+    method: 'POST', form: { variant: 'labor_only', price_min_labor_only: '99000000', term: '1 tydzień' },
+  });
+  check('Cena z przypadkowym zerem też dostaje podpowiedź',
+    /rząd wielkości/.test(decodeURIComponent(zZerem.location || '')), zZerem.location || '');
+  await klient.req(`/klient/zlecenia/${cenaId}/wycofaj`, { method: 'POST', form: {} });
+
+  // Zgadywanie hasła: pierwsze pomyłki przechodzą, seria zostaje wstrzymana.
+  const ofiara = `nieistniejace-${Date.now()}@platforma.test`;
+  let kody = [];
+  for (let i = 0; i < 8; i++) {
+    const r = await session().req('/logowanie', { method: 'POST', form: { email: ofiara, password: 'zle' + i } });
+    kody.push(r.status);
+  }
+  check('Pierwsze pomyłki przy logowaniu przechodzą normalnie', kody.slice(0, 5).every((c) => c === 401), kody.join(','));
+  check('Seria prób logowania zostaje wstrzymana', kody.includes(429), kody.join(','));
+
+  // Nagłówki bezpieczeństwa.
+  const naglowki = await session().req('/');
+  const csp = naglowki.headers.get('content-security-policy') || '';
+  check('Polityka CSP nie dopuszcza skryptów w atrybutach', /script-src 'self'/.test(csp) && !/script-src[^;]*unsafe-inline/.test(csp), csp);
+  check('Strony nie da się osadzić w ramce', naglowki.headers.get('x-frame-options') === 'DENY');
+  check('Przeglądarka nie zgaduje typu pliku', naglowki.headers.get('x-content-type-options') === 'nosniff');
+  // Strony bez treści pisanej przez użytkowników — tam każde „onclick” byłoby nasze.
+  // (Panelu klienta nie bierzemy: są w nim tytuły zleceń z tego testu.)
+  const czysteStrony = [naglowki.text,
+    (await session().req('/jak-to-dziala')).text,
+    (await session().req('/regulamin')).text,
+    (await wykonawca.req('/wykonawca/profil')).text,
+    (await wykonawca.req('/wykonawca/szablony')).text];
+  check('W widokach nie ma skryptów w atrybutach',
+    czysteStrony.every((t) => !/ on(click|submit|change|input|error)=/.test(t)));
+  check('Zachowania interfejsu siedzą w osobnym pliku',
+    /\/static\/js\/ui\.js/.test(naglowki.text));
 
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);

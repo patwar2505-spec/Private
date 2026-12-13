@@ -25,7 +25,7 @@
                 <form method="post" action="/admin/konta/<%= u.id %>" class="row" style="margin:0">
                   <button class="btn btn-sm" type="submit" name="action" value="block"><%= u.is_blocked ? 'Odblokuj' : 'Zablokuj' %></button>
                   <button class="btn btn-sm btn-danger" type="submit" name="action" value="delete"
-                          onclick="return confirm('Usunąć konto? Dane logowania zostaną zanonimizowane, historia wycen zostaje.')">Usuń</button>
+                          data-confirm="Usunąć konto? Dane logowania zostaną zanonimizowane, historia wycen zostaje.">Usuń</button>
                 </form>
               <% } %>
             </td>

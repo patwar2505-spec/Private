@@ -33,18 +33,22 @@ function parseItems(body, opts = {}) {
   const items = [];
 
   for (let i = 0; i < rows; i += 1) {
-    const pick = (key) => {
+    // Rozpiska bywa kopiowana z arkusza, wiec tniemy do rozsadnej dlugosci.
+    // Nie odrzucamy niczego - po prostu nie zapisujemy powiesci w nazwie pozycji.
+    const pick = (key, max = 500) => {
       const v = [].concat(body[key] || [])[i];
-      return v === undefined || String(v).trim() === '' ? null : String(v).trim();
+      if (v === undefined) return null;
+      const t = String(v).trim();
+      return t === '' ? null : t.slice(0, max);
     };
 
-    const name = pick('item_name');
+    const name = pick('item_name', 300);
     const qty = num(pick('item_qty'));
     const waste = num(pick('item_waste'));
     const unitPrice = num(pick('item_price'));
     const typedBuy = num(pick('item_buy'));
     const typedTotal = num(pick('item_total'));
-    const params = pick('item_params');
+    const params = pick('item_params', 300);
 
     // Pusty wiersz pomijamy po cichu — nie jest błędem.
     if (!name && qty === null && unitPrice === null && typedTotal === null && typedBuy === null && !params) continue;

@@ -269,7 +269,7 @@
                  placeholder="np. przekładam remont na przyszły rok">
         </div>
         <button class="btn btn-danger" type="submit"
-                onclick="return confirm('Wycofać zlecenie #<%= listing.id %>? Zniknie z tablicy wykonawców.')">
+                data-confirm="Wycofać zlecenie #<%= listing.id %>? Zniknie z tablicy wykonawców.">
           Wycofaj zlecenie
         </button>
       </form>

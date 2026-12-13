@@ -125,6 +125,28 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Panel administratora: kategorie, konta, moderacja.
 - **[G]** Widoki działają na komputerze i telefonie; listy pokazują skrót, szczegóły w widoku ogłoszenia lub oferty.
 
+## Odporność i bezpieczeństwo (poza specyfikacją)
+
+Sprawdzone osobnym zestawem prób, nie tylko przeczytane w kodzie:
+
+- **[G]** Treść pisana przez użytkowników nigdy nie trafia do HTML jako kod — `<img onerror=…>`
+  i `<script>` w tytule, opisie i mieście wychodzą zescapowane na każdej stronie, która je pokazuje.
+- **[G]** Żadnych skryptów w atrybutach: zachowania interfejsu siedzą w `public/js/ui.js`, dzięki czemu
+  polityka CSP nie musi dopuszczać `unsafe-inline` dla skryptów. Do tego `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`.
+- **[G]** Limity długości tekstów z formularzy (`src/lib/text.js`): nic nie jest odrzucane, teksty są
+  przycinane. Bez tego jedno słowo na 200 000 znaków rozpychało panel klienta na 2,5 mln pikseli w bok.
+  Dodatkowo `overflow-wrap: anywhere` — wklejony długi link też nie zepsuje listy.
+- **[G]** Ograniczenie prób logowania (`src/lib/throttle.js`): pięć pomyłek przechodzi bez zmian,
+  seria zostaje wstrzymana na minutę. Licznik jest per e-mail i adres, trzymany w pamięci procesu —
+  przy kilku instancjach trzeba go przenieść do wspólnego magazynu.
+- **[G]** Macierz uprawnień przebadana rolami krzyżowo: klient → panel wykonawcy, wykonawca → panel
+  administratora, niezalogowany → każdy panel. Wszystko 403 albo przekierowanie na logowanie.
+- **[G]** Ciasteczko sesji: `HttpOnly`, `SameSite=Lax`, `Path=/`. Zapytania do bazy idą przez wiązane
+  parametry, więc `' OR 1=1 --` w wyszukiwarce jest zwykłym tekstem do szukania.
+- **[C]** Do zrobienia przy wdrożeniu: `Secure` na ciasteczku (wymaga HTTPS), nagłówek HSTS,
+  wspólny licznik prób logowania przy wielu instancjach, odzyskiwanie hasła.
+
 ## 12. Hosting i przekazanie
 - **[C]** Opisane w `02-wdrozenie-i-koszty.md` i `03-bezpieczenstwo-i-dane.md`; uruchomienie środowiska testowego i produkcyjnego to Etap 3.
 - **[G]** Miejsce na regulamin i politykę prywatności w serwisie (szkielety do uzupełnienia treścią prawną).
