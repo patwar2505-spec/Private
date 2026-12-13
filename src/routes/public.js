@@ -5,6 +5,37 @@ const { categoryTree, ratingFor, reviewsFor, profileOf, profileCategoryIds } = r
 
 const router = express.Router();
 
+// ---------- Zgloszenie do moderacji (pkt 10) ----------
+// Panel administratora od poczatku pokazywal zgloszenia, ale nikt nie mogl ich
+// zlozyc. Zglaszac moze kazde zalogowane konto - jedno zgloszenie na obiekt,
+// zeby nie dalo sie zasypac moderacji jednym klikaniem.
+const REPORTABLE = ['listing', 'review', 'profile', 'photo'];
+
+router.post('/zglos', (req, res) => {
+  const back = typeof req.body.back === 'string' && req.body.back.startsWith('/') ? req.body.back : '/';
+  if (!req.user) return res.redirect('/logowanie');
+
+  const type = String(req.body.target_type || '');
+  const id = Number(req.body.target_id);
+  if (!REPORTABLE.includes(type) || !Number.isInteger(id) || id <= 0) {
+    return res.redirect(back + (back.includes('?') ? '&' : '?') + 'err=' + encodeURIComponent('Nie wiemy, czego dotyczy zgłoszenie.'));
+  }
+
+  const already = db
+    .prepare('SELECT 1 FROM reports WHERE target_type = ? AND target_id = ? AND reporter_id = ? AND status = ?')
+    .get(type, id, req.user.id, 'open');
+
+  if (!already) {
+    db.prepare('INSERT INTO reports (target_type, target_id, reporter_id, reason) VALUES (?, ?, ?, ?)')
+      .run(type, id, req.user.id, (req.body.reason || '').trim().slice(0, 1000) || null);
+  }
+
+  res.redirect(
+    back + (back.includes('?') ? '&' : '?') + 'ok=' +
+      encodeURIComponent(already ? 'To zgłoszenie już do nas trafiło — zajmiemy się nim.' : 'Dziękujemy. Administrator sprawdzi to zgłoszenie.')
+  );
+});
+
 // ---------- Strona główna (pkt 11) ----------
 router.get('/', (req, res) => {
   if (req.user) {

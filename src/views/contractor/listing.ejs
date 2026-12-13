@@ -57,5 +57,15 @@
       Dokładny adres i dane kontaktowe klienta zobaczysz dopiero po zaakceptowaniu Twojej oferty.
     </div>
   </div>
+  <details class="report">
+    <summary class="small muted">Zgłoś to zlecenie administratorowi</summary>
+    <form method="post" action="/zglos" class="row" style="margin-top:.4rem">
+      <input type="hidden" name="target_type" value="listing">
+      <input type="hidden" name="target_id" value="<%= listing.id %>">
+      <input type="hidden" name="back" value="/wykonawca/zlecenia/<%= listing.id %>">
+      <input type="text" name="reason" maxlength="1000" placeholder="np. treść niezwiązana z budowlanką, próba wyłudzenia">
+      <button class="btn btn-sm" type="submit">Wyślij zgłoszenie</button>
+    </form>
+  </details>
 </div>
 <%- include('../partials/footer') %>

@@ -9,10 +9,30 @@
       <% if (!reports.length) { %><p class="small muted">Brak otwartych zgłoszeń.</p><% } else { %>
         <div class="table-scroll">
           <table class="data">
-            <thead><tr><th>#</th><th>Typ</th><th>Obiekt</th><th>Powód</th><th>Data</th></tr></thead>
+            <thead><tr><th>#</th><th>Czego dotyczy</th><th>Powód</th><th>Zgłosił</th><th>Data</th><th></th></tr></thead>
             <tbody>
+              <%
+                const TT = { listing: 'Zlecenie', review: 'Opinia', profile: 'Profil', photo: 'Zdjęcie' };
+                const linkTo = (r) => r.target_type === 'listing' ? '/admin/moderacja#zlecenie-' + r.target_id
+                  : r.target_type === 'profile' ? '/wykonawcy/' + r.target_id : null;
+              %>
               <% reports.forEach((r) => { %>
-                <tr><td><%= r.id %></td><td><%= r.target_type %></td><td><%= r.target_id %></td><td class="small"><%= r.reason %></td><td class="small muted"><%= fmtDate(r.created_at) %></td></tr>
+                <tr>
+                  <td><%= r.id %></td>
+                  <td>
+                    <%= TT[r.target_type] || r.target_type %> #<%= r.target_id %>
+                    <% if (linkTo(r)) { %><a class="small" href="<%= linkTo(r) %>">otwórz</a><% } %>
+                  </td>
+                  <td class="small"><%= r.reason || '— bez opisu —' %></td>
+                  <td class="small muted"><%= r.reporter || 'konto usunięte' %></td>
+                  <td class="small muted"><%= fmtDate(r.created_at) %></td>
+                  <td>
+                    <form method="post" action="/admin/moderacja/zgloszenie/<%= r.id %>" class="row" style="margin:0">
+                      <button class="btn btn-sm" type="submit" name="decyzja" value="zalatw">Załatwione</button>
+                      <button class="btn btn-sm" type="submit" name="decyzja" value="odrzuc">Odrzuć</button>
+                    </form>
+                  </td>
+                </tr>
               <% }) %>
             </tbody>
           </table>

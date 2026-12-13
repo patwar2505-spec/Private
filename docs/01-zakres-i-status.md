@@ -109,7 +109,10 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Opinię może dodać tylko klient, który zaakceptował daną ofertę — jedną do każdej oferty; dotyczy wykonawców i hurtowni. Próba drugiej opinii i opinia od obcego konta kończą się odmową.
 - **[G]** Średnia, liczba opinii i komentarze przy porównaniu ofert i na profilu; oznaczenie „Klient zaakceptował ofertę”.
 - **[G]** Ukrywanie opinii przez moderację.
-- **[C]** Zgłaszanie opinii do moderacji: tabela i panel gotowe, przycisk zgłoszenia dla użytkownika — do dołożenia.
+- **[G]** Zgłaszanie do moderacji działa od końca do końca: każde zalogowane konto zgłasza opinię
+  (nie własną) albo zlecenie, z nieobowiązkowym opisem; powtórne zgłoszenie tego samego nie mnoży
+  wpisów. Administrator widzi w panelu, czego dotyczy zgłoszenie i kto je złożył, i zamyka je jako
+  załatwione albo odrzucone.
 - **[P]** Przypomnienie o ocenie po zakończeniu prac — wymaga kanału e-mail/push.
 
 ## 11. Główne ekrany

@@ -736,6 +736,55 @@ async function login(email, password = 'demo1234') {
     results.push('  —    Test zlecenia z wybranym wykonawcą pominięty (brak takiego w bazie)');
   }
 
+  // --- Zgłoszenia do moderacji: panel administratora wreszcie ma skąd je brać ---
+  // Opinie wystawił klient #1, więc zgłasza je ktoś inny — autor swojej nie zgłasza.
+  const profilWyk = await klient2.req('/wykonawcy/4');
+  const zglosForm = /name="target_type" value="review"/.test(profilWyk.text);
+  check('Przy opinii jest możliwość zgłoszenia', zglosForm, 'brak formularza zgłoszenia');
+
+  const reviewId = (profilWyk.text.match(/name="target_id" value="(\d+)"/) || [])[1];
+  const zgloszenie = await klient2.req('/zglos', {
+    method: 'POST',
+    form: { target_type: 'review', target_id: reviewId, back: '/wykonawcy/4', reason: 'Opinia wygląda na nieprawdziwą' },
+  });
+  check('Zgłoszenie opinii przechodzi', zgloszenie.status === 302, `status ${zgloszenie.status}`);
+  check('Zgłaszający dostaje potwierdzenie',
+    /Administrator sprawdzi/.test(decodeURIComponent(zgloszenie.location || '')));
+
+  const znowu = await klient2.req('/zglos', {
+    method: 'POST', form: { target_type: 'review', target_id: reviewId, back: '/wykonawcy/4', reason: 'To samo' },
+  });
+  check('Drugie zgłoszenie tego samego nie mnoży wpisów',
+    /już do nas trafiło/.test(decodeURIComponent(znowu.location || '')));
+
+  const bezSensu = await klient2.req('/zglos', {
+    method: 'POST', form: { target_type: 'cokolwiek', target_id: '7', back: '/wykonawcy/4' },
+  });
+  check('Zgłoszenie nieznanego typu jest odrzucane',
+    /Nie wiemy, czego dotyczy/.test(decodeURIComponent(bezSensu.location || '')));
+
+  const anonim = await session().req('/zglos', {
+    method: 'POST', form: { target_type: 'review', target_id: reviewId, back: '/wykonawcy/4' },
+  });
+  check('Niezalogowany nie zgłosi nic', (anonim.location || '').includes('/logowanie'), anonim.location || '');
+
+  const moderacja = await admin.req('/admin/moderacja');
+  check('Zgłoszenie widać w panelu moderacji', /Opinia wygląda na nieprawdziwą/.test(moderacja.text));
+  check('Panel pokazuje, kto zgłosił', /Zgłosił/.test(moderacja.text));
+
+  const reportId = (moderacja.text.match(/moderacja\/zgloszenie\/(\d+)/) || [])[1];
+  const zalatwione = await admin.req(`/admin/moderacja/zgloszenie/${reportId}`, {
+    method: 'POST', form: { decyzja: 'zalatw' },
+  });
+  check('Administrator zamyka zgłoszenie', zalatwione.status === 302, `status ${zalatwione.status}`);
+  const poZamknieciu = await admin.req('/admin/moderacja');
+  check('Zamknięte zgłoszenie znika z listy otwartych',
+    !new RegExp(`moderacja/zgloszenie/${reportId}"`).test(poZamknieciu.text));
+
+  const obcyAdmin = await klient2.req(`/admin/moderacja/zgloszenie/${reportId}`, { method: 'POST', form: {} });
+  check('Klient nie zamknie zgłoszenia', obcyAdmin.status === 403 || (obcyAdmin.location || '').includes('/logowanie'),
+    `status ${obcyAdmin.status}`);
+
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);
   process.exit(fail ? 1 : 0);

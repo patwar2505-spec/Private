@@ -141,7 +141,13 @@ router.post('/konta/:id', (req, res) => {
 router.get('/moderacja', (req, res) => {
   res.render('admin/moderation', {
     title: 'Moderacja',
-    reports: db.prepare("SELECT * FROM reports WHERE status='open' ORDER BY id DESC").all(),
+    reports: db
+      .prepare(
+        `SELECT r.*, u.full_name AS reporter, u.email AS reporter_email
+           FROM reports r LEFT JOIN users u ON u.id = r.reporter_id
+          WHERE r.status = 'open' ORDER BY r.id DESC`
+      )
+      .all(),
     reviews: db.prepare(
       `SELECT r.*, a.full_name AS author, t.full_name AS target, o.number
        FROM reviews r JOIN users a ON a.id = r.author_id JOIN users t ON t.id = r.target_id
@@ -161,6 +167,16 @@ router.post('/moderacja/ogloszenie/:id', (req, res) => {
   const l = db.prepare('SELECT * FROM listings WHERE id = ?').get(req.params.id);
   if (l) db.prepare("UPDATE listings SET status = CASE WHEN status='cancelled' THEN 'open' ELSE 'cancelled' END WHERE id = ?").run(l.id);
   res.redirect('/admin/moderacja?ok=' + encodeURIComponent('Zapisano.'));
+});
+
+// Zgloszenie zalatwione albo odrzucone - znika z listy otwartych.
+router.post('/moderacja/zgloszenie/:id', (req, res) => {
+  const status = req.body.decyzja === 'odrzuc' ? 'rejected' : 'resolved';
+  db.prepare("UPDATE reports SET status = ? WHERE id = ? AND status = 'open'").run(status, req.params.id);
+  res.redirect(
+    '/admin/moderacja?ok=' +
+      encodeURIComponent(status === 'resolved' ? 'Zgłoszenie oznaczone jako załatwione.' : 'Zgłoszenie odrzucone.')
+  );
 });
 
 module.exports = router;

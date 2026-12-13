@@ -98,7 +98,21 @@
             <span class="small muted"><%= fmtDate(r.created_at) %></span>
           </div>
           <% if (r.comment) { %><p class="small" style="margin:.4rem 0 0"><%= r.comment %></p><% } %>
-          <div class="small muted">Oferta <span class="offer-number"><%= r.offer_number %></span></div>
+          <div class="row-between">
+            <div class="small muted">Oferta <span class="offer-number"><%= r.offer_number %></span></div>
+            <% if (user && user.id !== r.author_id) { %>
+              <details class="report">
+                <summary class="small muted">Zgłoś opinię</summary>
+                <form method="post" action="/zglos" class="row" style="margin-top:.4rem">
+                  <input type="hidden" name="target_type" value="review">
+                  <input type="hidden" name="target_id" value="<%= r.id %>">
+                  <input type="hidden" name="back" value="/wykonawcy/<%= profile.user_id %>">
+                  <input type="text" name="reason" maxlength="1000" placeholder="Co jest nie tak z tą opinią?">
+                  <button class="btn btn-sm" type="submit">Wyślij zgłoszenie</button>
+                </form>
+              </details>
+            <% } %>
+          </div>
         </div>
       <% }) %>
     <% } %>
