@@ -1,0 +1,133 @@
+<%- include('../partials/header') %>
+<div class="wrap-narrow stack">
+  <div class="card">
+    <h1>Załóż konto</h1>
+    <p class="muted small">
+      Jedno konto obsługuje jedną rolę. Wykonawca, który chce prywatnie zlecić remont, zakłada osobne konto klienta.
+    </p>
+    <% if (error) { %><div class="alert alert-err"><%= error %></div><% } %>
+
+    <div class="row" style="margin-bottom:1.25rem">
+      <% Object.entries(roles).forEach(([key, label]) => { %>
+        <a class="btn <%= role === key ? 'btn-primary' : '' %> btn-sm" href="/rejestracja?rola=<%= key %>"><%= label.split(' — ')[0] %></a>
+      <% }) %>
+    </div>
+
+    <form method="post" action="/rejestracja">
+      <input type="hidden" name="role" value="<%= role %>">
+      <div class="alert alert-info small"><strong>Rola konta:</strong> <%= roles[role] %></div>
+
+      <fieldset>
+        <legend>Dane logowania</legend>
+        <div class="field">
+          <label for="email">Adres e-mail</label>
+          <input id="email" type="email" name="email" value="<%= values.email || '' %>" required autocomplete="email">
+        </div>
+        <div class="inline-fields inline-fields-2">
+          <div class="field">
+            <label for="password">Hasło</label>
+            <input id="password" type="password" name="password" required minlength="8" autocomplete="new-password">
+            <div class="field-hint">Minimum 8 znaków.</div>
+          </div>
+          <div class="field">
+            <label for="password2">Powtórz hasło</label>
+            <input id="password2" type="password" name="password2" required minlength="8" autocomplete="new-password">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Dane kontaktowe</legend>
+        <div class="inline-fields inline-fields-2">
+          <div class="field">
+            <label for="full_name">Imię i nazwisko / osoba kontaktowa</label>
+            <input id="full_name" type="text" name="full_name" value="<%= values.full_name || '' %>" required>
+          </div>
+          <div class="field">
+            <label for="phone">Telefon</label>
+            <input id="phone" type="tel" name="phone" value="<%= values.phone || '' %>">
+            <div class="field-hint">Widoczny dopiero po zaakceptowaniu oferty.</div>
+          </div>
+        </div>
+      </fieldset>
+
+      <% if (role === 'contractor' || role === 'wholesaler') { %>
+        <fieldset>
+          <legend><%= role === 'contractor' ? 'Profil wykonawcy' : 'Profil hurtowni' %></legend>
+
+          <% if (role === 'contractor') { %>
+            <div class="field">
+              <label>Typ wykonawcy</label>
+              <div class="check"><input type="radio" id="et1" name="entity_type" value="company" checked><label for="et1">Firma</label></div>
+              <div class="check"><input type="radio" id="et2" name="entity_type" value="person"><label for="et2">Osoba prywatna (pojedyncze prace)</label></div>
+              <div class="field-hint">Klient widzi to oznaczenie przy Twoim profilu i ofertach.</div>
+            </div>
+          <% } %>
+
+          <div class="field">
+            <label for="display_name"><%= role === 'contractor' ? 'Nazwa firmy lub nazwa profilu' : 'Nazwa hurtowni' %></label>
+            <input id="display_name" type="text" name="display_name" value="<%= values.display_name || '' %>" required>
+            <div class="field-hint">Ta nazwa jest widoczna w katalogu, żeby klient mógł Cię znaleźć.</div>
+          </div>
+
+          <div class="field">
+            <label for="nip">NIP (opcjonalnie)</label>
+            <input id="nip" type="text" name="nip" value="<%= values.nip || '' %>">
+          </div>
+
+          <div class="field">
+            <label for="description">Opis działalności</label>
+            <textarea id="description" name="description"><%= values.description || '' %></textarea>
+          </div>
+
+          <div class="inline-fields inline-fields-2">
+            <div class="field">
+              <label for="city">Miejscowość</label>
+              <select id="city" name="city" required>
+                <option value="">— wybierz —</option>
+                <% cities.forEach((c) => { %>
+                  <option value="<%= c.name %>" <%= values.city === c.name ? 'selected' : '' %>><%= c.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="field">
+              <label for="radius_km"><%= role === 'contractor' ? 'Promień działania' : 'Promień dostawy' %> (km)</label>
+              <input id="radius_km" type="number" name="radius_km" min="1" max="500" value="<%= values.radius_km || 30 %>" required>
+              <div class="field-hint">Własna wartość, np. 109. Liczone w linii prostej.</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label><%= role === 'contractor' ? 'Specjalizacje' : 'Kategorie materiałów' %></label>
+            <div class="field-hint" style="margin-bottom:.5rem">Decydują o tym, które <%= role === 'contractor' ? 'zlecenia' : 'zapytania' %> zobaczysz i o czym dostaniesz powiadomienie.</div>
+            <% (role === 'contractor' ? workCats : materialCats).forEach((p) => { %>
+              <div style="margin-bottom:.6rem">
+                <div class="check">
+                  <input type="checkbox" id="c<%= p.id %>" name="categories" value="<%= p.id %>">
+                  <label for="c<%= p.id %>"><strong><%= p.name %></strong></label>
+                </div>
+                <% if (p.children && p.children.length) { %>
+                  <div style="padding-left:1.5rem; display:grid; gap:.1rem">
+                    <% p.children.forEach((ch) => { %>
+                      <div class="check">
+                        <input type="checkbox" id="c<%= ch.id %>" name="categories" value="<%= ch.id %>">
+                        <label for="c<%= ch.id %>" class="small"><%= ch.name %></label>
+                      </div>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        </fieldset>
+      <% } %>
+
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Załóż konto</button>
+      <p class="small muted" style="margin-top:.75rem">
+        Zakładając konto akceptujesz <a href="/regulamin">regulamin</a> i <a href="/prywatnosc">politykę prywatności</a>.
+        Korzystanie z platformy jest bezpłatne.
+      </p>
+    </form>
+  </div>
+</div>
+<%- include('../partials/footer') %>

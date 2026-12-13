@@ -1,0 +1,85 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>Opisz, co masz do zrobienia.<br>Wyceny przyjdą do Ciebie.</h1>
+    <p>
+      Od montażu półki po budowę domu od podstaw. Dodajesz zlecenie ze zdjęciami i wymiarami,
+      a wykonawcy z Twojej okolicy składają wyceny. Równolegle lokalne hurtownie wyceniają materiały.
+      Porównujesz, wybierasz i dostajesz kontakt.
+    </p>
+    <div class="row" style="margin-top:1.5rem">
+      <a class="btn btn-accent btn-lg" href="<%= user && user.role === 'client' ? '/klient/nowe' : '/rejestracja?rola=client' %>">Dodaj zlecenie — bezpłatnie</a>
+      <a class="btn btn-lg" href="/wykonawcy">Przeglądaj wykonawców</a>
+    </div>
+    <div class="row small" style="margin-top:1.25rem; color:#cfe2ee; gap:1.5rem">
+      <span><strong style="color:#fff"><%= stats.contractors %></strong> wykonawców</span>
+      <span><strong style="color:#fff"><%= stats.wholesalers %></strong> hurtowni</span>
+      <span><strong style="color:#fff"><%= stats.listings %></strong> aktualnych zleceń</span>
+    </div>
+  </div>
+</section>
+
+<div class="wrap stack" style="padding-top:2rem">
+  <%- include('partials/flash') %>
+
+  <section>
+    <h2>Szukasz konkretnej firmy?</h2>
+    <form class="card" method="get" action="/wykonawcy">
+      <div class="inline-fields inline-fields-2">
+        <div class="field" style="margin:0">
+          <label for="q">Nazwa firmy lub rodzaj usługi</label>
+          <input id="q" type="search" name="q" placeholder="np. ZIELBUD, ocieplenia, złota rączka">
+        </div>
+        <div class="field" style="margin:0">
+          <label for="miasto">Miejscowość</label>
+          <input id="miasto" type="text" name="miasto" placeholder="np. Rybnik">
+        </div>
+      </div>
+      <button class="btn btn-primary" type="submit" style="margin-top:1rem">Szukaj w katalogu</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Zakres prac</h2>
+    <div class="grid grid-2 grid-3">
+      <% cats.forEach((c) => { %>
+        <a class="card card-link" href="<%= user && user.role === 'client' ? '/klient/nowe' : '/rejestracja?rola=client' %>">
+          <h3 style="margin-bottom:.35rem"><%= c.name %></h3>
+          <div class="small muted"><%= c.children.map((ch) => ch.name).join(' · ') %></div>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+
+  <section class="grid grid-3">
+    <div class="card role-card">
+      <h3>Jesteś klientem?</h3>
+      <p class="small muted">Publikujesz zlecenie, zbierasz wyceny prac i materiałów, porównujesz i wybierasz. Bezpłatnie.</p>
+      <a class="btn btn-primary btn-block" href="/rejestracja?rola=client">Załóż konto klienta</a>
+    </div>
+    <div class="card role-card contractor">
+      <h3>Jesteś wykonawcą?</h3>
+      <p class="small muted">Ustawiasz specjalizacje i promień działania, dostajesz powiadomienia o pasujących zleceniach i składasz wyceny.</p>
+      <a class="btn btn-accent btn-block" href="/rejestracja?rola=contractor">Załóż konto wykonawcy</a>
+    </div>
+    <div class="card role-card wholesaler">
+      <h3>Prowadzisz hurtownię?</h3>
+      <p class="small muted">Widzisz zapytania materiałowe z obszaru dostaw i składasz wyceny na listy materiałów.</p>
+      <a class="btn btn-ok btn-block" href="/rejestracja?rola=wholesaler">Załóż konto hurtowni</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Jak to działa</h2>
+    <div class="steps">
+      <div class="step"><span class="step-num">1</span><div><strong>Opisujesz zlecenie.</strong> Kategoria, miejscowość, zdjęcia i wymiary. Nie znasz wymiarów? Zaznacz „potrzebuję pomiaru”.</div></div>
+      <div class="step"><span class="step-num">2</span><div><strong>Wykonawcy składają wyceny.</strong> Widzą tylko zlecenia ze swojej branży i swojego obszaru. Możesz też zaprosić konkretną firmę.</div></div>
+      <div class="step"><span class="step-num">3</span><div><strong>Hurtownie wyceniają materiały.</strong> Równolegle, bez czekania na wykonawcę.</div></div>
+      <div class="step"><span class="step-num">4</span><div><strong>Porównujesz i wybierasz.</strong> Cena, termin, zakres, rozpiska materiałów, opinie i realizacje. Po akceptacji dostajesz kontakt.</div></div>
+    </div>
+    <p class="small muted" style="margin-top:1rem">Adres i Twoje dane kontaktowe nie są widoczne na listach ogłoszeń.</p>
+  </section>
+</div>
+
+<%- include('partials/footer') %>

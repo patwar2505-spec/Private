@@ -1,0 +1,56 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <div class="row-between">
+    <div>
+      <h1 style="margin:0">Zapytania materiałowe</h1>
+      <div class="small muted"><% if (area) { %>Obszar dostaw: <strong><%= area %></strong><% } else { %>Obszar nieustawiony<% } %></div>
+    </div>
+    <a class="btn" href="/hurtownia/profil">Ustawienia dostaw</a>
+  </div>
+
+  <form class="card card-tight" method="get" action="/hurtownia">
+    <div class="row">
+      <div style="flex:1; min-width:200px">
+        <label for="promien">Tymczasowo poszerz obszar (km)</label>
+        <input id="promien" type="number" name="promien" min="1" max="500" value="<%= tempRadius || '' %>" placeholder="<%= profile ? profile.radius_km : 30 %>">
+      </div>
+      <div style="align-self:flex-end"><button class="btn btn-primary" type="submit">Pokaż</button></div>
+    </div>
+  </form>
+
+  <% if (!listings.length) { %>
+    <div class="card empty"><span class="empty-icon">🚚</span>Brak zapytań materiałowych w Twoim obszarze dostaw.</div>
+  <% } else { %>
+    <div class="stack">
+      <% listings.forEach((l) => { %>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 style="margin-bottom:.25rem"><a href="/hurtownia/zapytania/<%= l.id %>">#<%= l.id %> — <%= l.title %></a></h3>
+              <div class="row small muted">
+                <span class="badge badge-brand"><%= l.category_path %></span>
+                <span><%= l.city %></span>
+                <span class="badge"><%= l.distance_label %></span>
+                <% if (l.needs_measurement) { %><span class="badge badge-warn">Ilości do potwierdzenia po pomiarze</span><% } %>
+              </div>
+            </div>
+            <div>
+              <% if (l.my_offer) { %>
+                <a class="btn btn-sm" href="/hurtownia/oferty/<%= l.my_offer.id %>">Moja wycena <%= l.my_offer.number %></a>
+              <% } else { %>
+                <a class="btn btn-sm btn-ok" href="/hurtownia/zapytania/<%= l.id %>/wycena">Wyceń materiały</a>
+              <% } %>
+            </div>
+          </div>
+          <% if (l.materials_list) { %>
+            <div class="small"><strong>Lista klienta:</strong> <%= l.materials_list.length > 200 ? l.materials_list.slice(0, 200) + '…' : l.materials_list %></div>
+          <% } else { %>
+            <div class="small muted">Klient nie dołączył listy — wycena orientacyjna na podstawie zdjęć i wymiarów.</div>
+          <% } %>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

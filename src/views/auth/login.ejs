@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+<div class="wrap-narrow stack">
+  <div class="card">
+    <h1>Zaloguj się</h1>
+    <% if (error) { %><div class="alert alert-err"><%= error %></div><% } %>
+    <form method="post" action="/logowanie">
+      <input type="hidden" name="next" value="<%= next %>">
+      <div class="field">
+        <label for="email">Adres e-mail</label>
+        <input id="email" type="email" name="email" value="<%= email %>" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">Hasło</label>
+        <input id="password" type="password" name="password" required autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit">Zaloguj się</button>
+    </form>
+    <p class="small muted" style="margin-top:1rem">
+      Nie masz konta? <a href="/rejestracja">Załóż konto</a> — osobno dla klienta, wykonawcy i hurtowni.
+    </p>
+  </div>
+
+  <div class="card card-tight">
+    <div class="strong small">Konta demonstracyjne (hasło: <code>demo1234</code>)</div>
+    <div class="table-scroll" style="margin-top:.5rem">
+      <table class="data">
+        <tr><td>klient@platforma.test</td><td class="muted small">Klient — Anna Kowalska</td></tr>
+        <tr><td>klient2@platforma.test</td><td class="muted small">Drugi klient — sprawdza izolację danych</td></tr>
+        <tr><td>wykonawca@platforma.test</td><td class="muted small">Wykonawca — ZIELBUD, Rybnik + 109 km</td></tr>
+        <tr><td>dekarz@platforma.test</td><td class="muted small">Wykonawca — DACH-MAZUR, Żory + 60 km</td></tr>
+        <tr><td>zlotarak@platforma.test</td><td class="muted small">Osoba prywatna — drobne prace</td></tr>
+        <tr><td>hurtownia@platforma.test</td><td class="muted small">Hurtownia — BUDMAX, Rybnik + 80 km</td></tr>
+        <tr><td>admin@platforma.test</td><td class="muted small">Administrator</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

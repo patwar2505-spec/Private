@@ -1,0 +1,236 @@
+<%- include('../partials/header') %>
+<%
+  const ST = {
+    draft: ['badge','Szkic'], open: ['badge-ok','Aktywne'],
+    work_closed: ['badge-brand','Wykonawca wybrany'], closed: ['badge','Zamknięte'],
+    cancelled: ['badge-danger','Wycofane'],
+  };
+  const OST = {
+    pending: ['badge-warn','Oczekuje'], accepted: ['badge-ok','Zaakceptowana'],
+    rejected: ['badge-danger','Odrzucona'], superseded: ['badge','Zastąpiona'], withdrawn: ['badge','Wycofana'],
+  };
+  const VL = { labor_materials: 'z materiałami', labor_only: 'sama robocizna', material_supply: 'materiały z dostawą' };
+  const priceOf = (o) => {
+    if (!o.variants || !o.variants.length) return '—';
+    const v = o.variants[0];
+    return v.is_range && v.price_max ? `${fmtPrice(v.price_min)} – ${fmtPrice(v.price_max)}` : fmtPrice(v.price_min);
+  };
+%>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <div class="row small muted"><a href="/klient">← Moje zlecenia</a></div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h1 style="margin-bottom:.25rem">#<%= listing.id %> — <%= listing.title %></h1>
+        <div class="row small">
+          <span class="badge <%= (ST[listing.status] || ['badge'])[0] %>"><%= (ST[listing.status] || ['', listing.status])[1] %></span>
+          <span class="badge badge-brand"><%= listing.category_path %></span>
+          <span class="muted"><%= listing.city %></span>
+          <% if (listing.needs_measurement) { %><span class="badge badge-warn">Nie znam wymiarów — potrzebuję pomiaru</span><% } %>
+        </div>
+      </div>
+      <div class="row">
+        <% if (listing.status === 'draft') { %>
+          <form method="post" action="/klient/zlecenia/<%= listing.id %>/publikuj" style="margin:0">
+            <button class="btn btn-primary" type="submit">Opublikuj zlecenie</button>
+          </form>
+        <% } %>
+        <a class="btn" href="/wykonawcy">Zaproś wykonawcę</a>
+      </div>
+    </div>
+
+    <% if (listing.description) { %><p style="white-space:pre-wrap"><%= listing.description %></p><% } %>
+
+    <% if (listing.answers.length) { %>
+      <h3>Wymiary i szczegóły</h3>
+      <dl class="kv">
+        <% listing.answers.forEach((a) => { %>
+          <dt><%= a.label %></dt><dd><%= a.value %> <%= a.unit || '' %></dd>
+        <% }) %>
+      </dl>
+    <% } %>
+
+    <dl class="kv" style="margin-top:1rem">
+      <dt>Preferowany termin</dt><dd><%= listing.preferred_term || 'dowolny' %></dd>
+      <dt>Adres (prywatny)</dt><dd><%= listing.address_private || '—' %> <span class="small muted">— widoczny dopiero po akceptacji oferty</span></dd>
+    </dl>
+
+    <% if (listing.photos.length) { %>
+      <h3 style="margin-top:1rem">Zdjęcia</h3>
+      <div class="thumbs">
+        <% listing.photos.forEach((p) => { %>
+          <a href="/zdjecie/<%= p.id %>" target="_blank" rel="noopener"><img class="thumb" src="/zdjecie/<%= p.id %>" alt="Zdjęcie zlecenia" loading="lazy"></a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Wyceny wykonawców -->
+  <div class="panel">
+    <div class="panel-head row-between">
+      <span>Wyceny prac (<%= workOffers.length %>)</span>
+      <% if (workOffers.filter((o) => o.status === 'pending').length > 1) { %>
+        <a class="btn btn-sm btn-primary" href="/klient/zlecenia/<%= listing.id %>/porownanie?rodzaj=work">Porównaj oferty</a>
+      <% } %>
+    </div>
+    <div class="panel-body">
+      <% if (!workOffers.length) { %>
+        <div class="empty small"><span class="empty-icon">📨</span>Nie ma jeszcze wycen. Wykonawcy z Twojej okolicy dostali powiadomienie — możesz też zaprosić konkretną firmę z katalogu.</div>
+      <% } else { %>
+        <div class="stack">
+          <% workOffers.forEach((o) => { %>
+            <div class="card card-tight">
+              <div class="card-head" style="margin-bottom:.5rem">
+                <div>
+                  <div class="row">
+                    <strong><%= o.offerer_label %></strong>
+                    <% if (o.offerer_entity_type) { %>
+                      <span class="badge <%= o.offerer_entity_type === 'person' ? '' : 'badge-brand' %>"><%= o.offerer_entity_type === 'person' ? 'Osoba prywatna' : 'Firma' %></span>
+                    <% } %>
+                    <span class="badge <%= (OST[o.status] || ['badge'])[0] %>"><%= (OST[o.status] || ['', o.status])[1] %></span>
+                    <% if (o.estimate_type === 'orientacyjna') { %><span class="badge badge-accent">orientacyjna</span><% } %>
+                  </div>
+                  <div class="small muted">
+                    <span class="offer-number"><%= o.number %></span> ·
+                    termin: <%= o.term || 'do ustalenia' %> ·
+                    ważna do: <%= o.valid_until || 'nie określono' %>
+                    <% if (o.rating.count) { %> · <span class="stars">★ <%= o.rating.avg %></span> (<%= o.rating.count %>)<% } %>
+                  </div>
+                </div>
+                <div style="text-align:right">
+                  <div class="price-sm"><%= priceOf(o) %></div>
+                  <div class="small muted">
+                    <% o.variants.forEach((v, i) => { %><%= i ? ' · ' : '' %><%= VL[v.variant] || v.variant %><% }) %>
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <a class="btn btn-sm" href="/klient/oferty/<%= o.id %>">Zobacz rozpiskę</a>
+                <% if (o.status === 'pending') { %>
+                  <form method="post" action="/klient/oferty/<%= o.id %>/akceptuj" style="margin:0">
+                    <button class="btn btn-sm btn-ok" type="submit">Akceptuję</button>
+                  </form>
+                <% } %>
+                <% if (o.can_review) { %>
+                  <a class="btn btn-sm btn-primary" href="/klient/oferty/<%= o.id %>">Wystaw opinię</a>
+                <% } %>
+                <% if (o.status === 'rejected' && o.reject_reason) { %>
+                  <span class="small muted">Powód odrzucenia: <%= o.reject_reason %></span>
+                <% } %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+
+        <% if (workOffers.filter((o) => o.status === 'pending').length > 1) { %>
+          <form method="post" action="/klient/zlecenia/<%= listing.id %>/odrzuc-pozostale" class="card card-tight" style="margin-top:1rem">
+            <input type="hidden" name="kind" value="work">
+            <label for="rr">Odrzuć wszystkie oczekujące wyceny prac jednym działaniem</label>
+            <div class="row">
+              <select id="rr" name="reason" required style="flex:1; min-width:220px">
+                <% rejectReasons.forEach((r) => { %><option value="<%= r %>"><%= r %></option><% }) %>
+              </select>
+              <button class="btn btn-danger" type="submit">Odrzuć pozostałe</button>
+            </div>
+            <div class="field-hint">Każdy oferent zobaczy decyzję i powód dotyczący własnej oferty.</div>
+          </form>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Wyceny hurtowni -->
+  <div class="panel">
+    <div class="panel-head row-between">
+      <span>Wyceny materiałów (<%= materialOffers.length %>)</span>
+      <% if (materialOffers.filter((o) => o.status === 'pending').length > 1) { %>
+        <a class="btn btn-sm btn-primary" href="/klient/zlecenia/<%= listing.id %>/porownanie?rodzaj=material">Porównaj wyceny</a>
+      <% } %>
+    </div>
+    <div class="panel-body">
+      <% if (!listing.wants_materials) { %>
+        <p class="small muted">Nie prosisz o wyceny materiałów. Możesz to włączyć w dowolnym momencie — zapytanie ruszy niezależnie od wycen prac.</p>
+        <form method="post" action="/klient/zlecenia/<%= listing.id %>/materialy">
+          <input type="hidden" name="state" value="on">
+          <div class="field">
+            <label for="ml">Lista materiałów (opcjonalnie)</label>
+            <textarea id="ml" name="materials_list" style="min-height:80px"><%= listing.materials_list || '' %></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Poproś hurtownie o wyceny</button>
+        </form>
+      <% } else { %>
+        <% if (listing.materials_list) { %>
+          <h3>Twoja lista materiałów</h3>
+          <p class="small" style="white-space:pre-wrap"><%= listing.materials_list %></p>
+        <% } %>
+        <% if (!materialOffers.length) { %>
+          <div class="empty small"><span class="empty-icon">🚚</span>Hurtownie z obszaru dostaw dostały powiadomienie. Wyceny pojawią się tutaj.</div>
+        <% } else { %>
+          <div class="stack">
+            <% materialOffers.forEach((o) => { %>
+              <div class="card card-tight">
+                <div class="card-head" style="margin-bottom:.5rem">
+                  <div>
+                    <div class="row">
+                      <strong><%= o.offerer_label %></strong>
+                      <span class="badge <%= (OST[o.status] || ['badge'])[0] %>"><%= (OST[o.status] || ['', o.status])[1] %></span>
+                    </div>
+                    <div class="small muted">
+                      <span class="offer-number"><%= o.number %></span> ·
+                      dostawa: <%= fmtPrice(o.delivery_cost) %> · <%= o.delivery_term || 'termin do ustalenia' %>
+                    </div>
+                  </div>
+                  <div style="text-align:right"><div class="price-sm"><%= priceOf(o) %></div><div class="small muted">materiały z dostawą</div></div>
+                </div>
+                <div class="row">
+                  <a class="btn btn-sm" href="/klient/oferty/<%= o.id %>">Zobacz listę pozycji</a>
+                  <% if (o.status === 'pending') { %>
+                    <form method="post" action="/klient/oferty/<%= o.id %>/akceptuj" style="margin:0">
+                      <button class="btn btn-sm btn-ok" type="submit">Akceptuję</button>
+                    </form>
+                  <% } %>
+                  <% if (o.can_review) { %><a class="btn btn-sm btn-primary" href="/klient/oferty/<%= o.id %>">Wystaw opinię</a><% } %>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+        <div class="small muted" style="margin-top:1rem">
+          Wybór wykonawcy i wybór hurtowni mają niezależne statusy — każdą ofertę akceptujesz osobno.
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Zaproszenia -->
+  <% if (invitations.length) { %>
+    <div class="panel">
+      <div class="panel-head">Zaproszenia do wyceny (<%= invitations.length %>)</div>
+      <div class="panel-body">
+        <div class="table-scroll">
+          <table class="data">
+            <thead><tr><th>Wykonawca</th><th>Typ</th><th>Miejscowość</th><th>Status</th><th>Wysłano</th></tr></thead>
+            <tbody>
+              <% invitations.forEach((i) => { %>
+                <tr>
+                  <td><a href="/wykonawcy/<%= i.contractor_id %>"><%= i.display_name %></a></td>
+                  <td><%= i.entity_type === 'person' ? 'Osoba prywatna' : 'Firma' %></td>
+                  <td><%= i.city %></td>
+                  <td>
+                    <span class="badge <%= i.status === 'offered' ? 'badge-ok' : i.status === 'declined' ? 'badge-danger' : 'badge-warn' %>">
+                      <%= i.status === 'offered' ? 'Złożył ofertę' : i.status === 'declined' ? 'Odrzucił zaproszenie' : 'Wysłane' %>
+                    </span>
+                  </td>
+                  <td class="small muted"><%= fmtDate(i.created_at) %></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

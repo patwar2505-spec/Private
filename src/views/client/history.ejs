@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <div class="row small muted"><a href="/klient">← Moje zlecenia</a></div>
+  <h1>Historia wycen</h1>
+  <p class="muted small">Zaakceptowane wyceny zostają tutaj razem z numerem, ceną, zakresem i warunkami — możesz się na nie powołać w każdej chwili.</p>
+
+  <% if (!rows.length) { %>
+    <div class="card empty"><span class="empty-icon">🗂️</span>Historia jest pusta.</div>
+  <% } else { %>
+    <div class="panel table-scroll">
+      <table class="data">
+        <thead><tr><th>Numer</th><th>Zlecenie</th><th>Oferent</th><th>Rodzaj</th><th>Status</th><th>Decyzja</th><th></th></tr></thead>
+        <tbody>
+          <% rows.forEach((o) => { %>
+            <tr>
+              <td class="offer-number"><%= o.number %></td>
+              <td><%= o.listing_title %><div class="small muted"><%= o.city %></div></td>
+              <td><%= o.offerer_label %></td>
+              <td><%= o.offer_kind === 'material' ? 'Materiały' : 'Prace' %></td>
+              <td>
+                <span class="badge <%= o.status === 'accepted' ? 'badge-ok' : o.status === 'rejected' ? 'badge-danger' : 'badge' %>">
+                  <%= o.status === 'accepted' ? 'Zaakceptowana' : o.status === 'rejected' ? 'Odrzucona' : 'Zastąpiona' %>
+                </span>
+                <% if (o.reject_reason) { %><div class="small muted"><%= o.reject_reason %></div><% } %>
+              </td>
+              <td class="small muted"><%= fmtDate(o.decided_at) %></td>
+              <td><a class="btn btn-sm" href="/klient/oferty/<%= o.id %>">Otwórz</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

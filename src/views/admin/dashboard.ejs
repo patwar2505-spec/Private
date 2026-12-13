@@ -1,0 +1,38 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <h1>Panel administratora</h1>
+
+  <div class="grid grid-2 grid-4">
+    <div class="card card-tight"><div class="small muted">Klienci</div><div class="price"><%= stats.clients %></div></div>
+    <div class="card card-tight"><div class="small muted">Wykonawcy</div><div class="price"><%= stats.contractors %></div></div>
+    <div class="card card-tight"><div class="small muted">Hurtownie</div><div class="price"><%= stats.wholesalers %></div></div>
+    <div class="card card-tight"><div class="small muted">Zlecenia aktywne</div><div class="price"><%= stats.open %> <span class="small muted">/ <%= stats.listings %></span></div></div>
+    <div class="card card-tight"><div class="small muted">Oferty</div><div class="price"><%= stats.offers %></div></div>
+    <div class="card card-tight"><div class="small muted">Zaakceptowane</div><div class="price"><%= stats.accepted %></div></div>
+    <div class="card card-tight"><div class="small muted">Opinie</div><div class="price"><%= stats.reviews %></div></div>
+    <div class="card card-tight"><div class="small muted">Zgłoszenia</div><div class="price"><%= stats.reports %></div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Ostatnie ogłoszenia</div>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th>#</th><th>Tytuł</th><th>Kategoria</th><th>Miejscowość</th><th>Klient</th><th>Status</th></tr></thead>
+        <tbody>
+          <% recentListings.forEach((l) => { %>
+            <tr>
+              <td><%= l.id %></td>
+              <td><%= l.title %></td>
+              <td class="small"><%= l.category_path %></td>
+              <td><%= l.city %></td>
+              <td class="small muted"><%= l.email %></td>
+              <td><span class="badge"><%= l.status %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

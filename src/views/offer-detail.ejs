@@ -1,0 +1,271 @@
+<%- include('partials/header') %>
+<%
+  const VARIANT_LABELS = {
+    labor_materials: 'Robocizna z materiałami wykonawcy',
+    labor_only: 'Sama robocizna — materiały kupuje klient',
+    material_supply: 'Dostawa materiałów',
+  };
+  const STATUS = {
+    pending:    ['badge-warn',   'Oczekuje na decyzję'],
+    accepted:   ['badge-ok',     'Zaakceptowana'],
+    rejected:   ['badge-danger', 'Odrzucona'],
+    superseded: ['badge',        'Zastąpiona nowszą wersją'],
+    withdrawn:  ['badge',        'Wycofana'],
+  };
+  const st = STATUS[offer.status] || ['badge', offer.status];
+  const labor = items.filter((i) => i.item_group === 'labor');
+  const materials = items.filter((i) => i.item_group === 'material');
+  const extras = items.filter((i) => i.item_group === 'extra');
+  const hasClientContact = typeof clientContact !== 'undefined' && clientContact;
+%>
+
+<div class="wrap stack">
+  <%- include('partials/flash') %>
+
+  <div class="row small muted">
+    <a href="<%= viewerIsClient ? '/klient/zlecenia/' + listing.id : (offer.offer_kind === 'material' ? '/hurtownia/wyceny' : '/wykonawca/oferty') %>">← Wróć</a>
+    <span>·</span>
+    <span>Zlecenie #<%= listing.id %> — <%= listing.title %></span>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h1 style="margin-bottom:.3rem">Oferta <span class="offer-number"><%= offer.number %></span></h1>
+        <div class="row small">
+          <span class="badge <%= st[0] %>"><%= st[1] %></span>
+          <span class="badge <%= offer.estimate_type === 'koncowa' ? 'badge-brand' : 'badge-accent' %>">
+            Wycena <%= offer.estimate_type %>
+          </span>
+          <% if (offer.version > 1) { %><span class="badge">Wersja <%= offer.version %></span><% } %>
+          <span class="muted">z dnia <%= fmtDate(offer.created_at) %></span>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div class="muted small">Oferent</div>
+        <strong><%= offer.offerer_label %></strong>
+        <% if (offer.offerer_entity_type) { %>
+          <div><span class="badge <%= offer.offerer_entity_type === 'person' ? '' : 'badge-brand' %>">
+            <%= offer.offerer_entity_type === 'person' ? 'Osoba prywatna' : 'Firma' %>
+          </span></div>
+        <% } %>
+        <% if (rating && rating.count) { %><div class="stars small">★ <%= rating.avg %> (<%= rating.count %>)</div><% } %>
+      </div>
+    </div>
+
+    <% if (offer.status === 'rejected' && offer.reject_reason) { %>
+      <div class="alert alert-err"><strong>Decyzja klienta:</strong> oferta nie została wybrana. Powód: <%= offer.reject_reason %></div>
+    <% } %>
+    <% if (offer.status === 'accepted') { %>
+      <div class="alert alert-ok"><strong>Oferta zaakceptowana</strong> <%= fmtDate(offer.decided_at) %>. Dane kontaktowe są widoczne dla obu stron.</div>
+    <% } %>
+
+    <!-- Warianty i ceny (pkt 7) -->
+    <div class="grid grid-2">
+      <% variants.forEach((v) => { %>
+        <div class="card card-tight" style="background:#fbfcfd">
+          <div class="small muted"><%= VARIANT_LABELS[v.variant] || v.variant %></div>
+          <div class="price">
+            <% if (v.is_range && v.price_max) { %>
+              <%= fmtPrice(v.price_min) %> – <%= fmtPrice(v.price_max) %>
+            <% } else { %>
+              <%= fmtPrice(v.price_min) %>
+            <% } %>
+          </div>
+          <div class="small muted">cena brutto<%= v.is_range ? ' (widełki)' : '' %></div>
+          <% if (v.scope) { %><p class="small" style="margin:.5rem 0 0"><%= v.scope %></p><% } %>
+        </div>
+      <% }) %>
+    </div>
+
+    <dl class="kv" style="margin-top:1rem">
+      <dt>Termin realizacji</dt><dd><%= offer.term || 'do ustalenia' %></dd>
+      <dt>Ważność wyceny</dt><dd><%= offer.valid_until || 'nie określono' %></dd>
+      <% if (offer.offer_kind === 'material') { %>
+        <dt>Koszt dostawy</dt><dd><%= fmtPrice(offer.delivery_cost) %></dd>
+        <dt>Termin dostawy</dt><dd><%= offer.delivery_term || 'do ustalenia' %></dd>
+        <dt>Dostępność</dt><dd><%= offer.availability || '—' %></dd>
+      <% } %>
+    </dl>
+
+    <% if (offer.scope) { %>
+      <h3 style="margin-top:1.25rem">Zakres prac</h3>
+      <p style="white-space:pre-wrap"><%= offer.scope %></p>
+    <% } %>
+
+    <% if (offer.extra_costs) { %>
+      <h3>Koszty dodatkowe</h3>
+      <p class="small" style="white-space:pre-wrap"><%= offer.extra_costs %></p>
+    <% } %>
+  </div>
+
+  <!-- Szczegółowa rozpiska (pkt 7, 8) -->
+  <% if (items.length) { %>
+    <div class="panel">
+      <div class="panel-head">Szczegółowa rozpiska</div>
+      <div class="panel-body" style="padding-top:0">
+        <% [['labor','Robocizna',labor],['material','Materiały',materials],['extra','Pozycje dodatkowe',extras]].forEach(([key,label,rows]) => { %>
+          <% if (rows.length) { %>
+            <h3 style="margin-top:1.25rem"><%= label %></h3>
+            <div class="table-scroll">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>Pozycja</th>
+                    <th class="num">Ilość</th>
+                    <% if (key === 'material') { %><th class="num">Zapas</th><th class="num">Do zakupu</th><% } %>
+                    <th class="num">Stawka</th>
+                    <th class="num">Wartość</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% rows.forEach((it) => { %>
+                    <tr>
+                      <td>
+                        <strong><%= it.name %></strong>
+                        <% if (it.params) { %><div class="small muted"><%= it.params %></div><% } %>
+                        <% if (it.assumptions) { %><div class="small muted">Założenia: <%= it.assumptions %></div><% } %>
+                        <% if (it.availability) { %><div class="small">Dostępność: <%= it.availability %></div><% } %>
+                        <% if (it.substitute) { %><div class="small">Zamiennik: <%= it.substitute %></div><% } %>
+                        <% if (it.tbd_after_measurement) { %><span class="badge badge-warn">Do ustalenia po pomiarze</span><% } %>
+                      </td>
+                      <td class="num"><%= fmtNum(it.qty) %> <span class="muted small"><%= it.unit || '' %></span></td>
+                      <% if (key === 'material') { %>
+                        <td class="num"><%= it.waste_pct !== null ? it.waste_pct + '%' : '—' %></td>
+                        <td class="num"><%= fmtNum(it.qty_to_buy) %></td>
+                      <% } %>
+                      <td class="num"><%= it.unit_price !== null ? fmtPrice(it.unit_price) : '—' %></td>
+                      <td class="num"><strong><%= it.total !== null ? fmtPrice(it.total) : '—' %></strong></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+                <% const sum = rows.reduce((a, r) => a + (r.total || 0), 0); %>
+                <% if (sum > 0) { %>
+                  <tfoot>
+                    <tr>
+                      <td colspan="<%= key === 'material' ? 4 : 2 %>" class="strong">Razem — <%= label.toLowerCase() %></td>
+                      <td class="num"></td>
+                      <td class="num"><strong><%= fmtPrice(sum) %></strong></td>
+                    </tr>
+                  </tfoot>
+                <% } %>
+              </table>
+            </div>
+          <% } %>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (photos.length) { %>
+    <div class="card">
+      <h2>Realizacje dołączone do oferty</h2>
+      <div class="thumbs">
+        <% photos.forEach((p) => { %>
+          <a href="/zdjecie/<%= p.id %>" target="_blank" rel="noopener"><img class="thumb" src="/zdjecie/<%= p.id %>" alt="Realizacja" loading="lazy"></a>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Dane kontaktowe po akceptacji (pkt 9) -->
+  <% if (offer.status === 'accepted') { %>
+    <div class="card" style="border-color:#c9e4d7; background:var(--ok-soft)">
+      <h2 style="color:var(--ok)">Dane kontaktowe</h2>
+      <% if (viewerIsClient && offer.contact_visible) { %>
+        <dl class="kv">
+          <dt>Oferent</dt><dd><%= offer.offerer_label %></dd>
+          <dt>Telefon</dt><dd><strong><%= offer.offerer_phone || '—' %></strong></dd>
+          <dt>E-mail</dt><dd><%= offer.offerer_email || '—' %></dd>
+        </dl>
+      <% } else if (hasClientContact) { %>
+        <dl class="kv">
+          <dt>Klient</dt><dd><%= clientContact.full_name %></dd>
+          <dt>Telefon</dt><dd><strong><%= clientContact.phone || '—' %></strong></dd>
+          <dt>E-mail</dt><dd><%= clientContact.email %></dd>
+          <% if (listing.address_private) { %><dt>Adres prac</dt><dd><%= listing.address_private %></dd><% } %>
+        </dl>
+      <% } %>
+    </div>
+  <% } %>
+
+  <!-- Decyzje klienta -->
+  <% if (viewerIsClient && offer.status === 'pending') { %>
+    <div class="card">
+      <h2>Twoja decyzja</h2>
+      <div class="grid grid-2">
+        <form method="post" action="/klient/oferty/<%= offer.id %>/akceptuj">
+          <button class="btn btn-ok btn-block btn-lg" type="submit">Akceptuję tę ofertę</button>
+          <div class="field-hint">Po akceptacji otrzymasz dane kontaktowe, a oferent dostanie powiadomienie o wyborze.</div>
+        </form>
+        <form method="post" action="/klient/oferty/<%= offer.id %>/odrzuc">
+          <label for="reason">Odrzuć z powodem</label>
+          <select id="reason" name="reason" required>
+            <% rejectReasons.forEach((r) => { %><option value="<%= r %>"><%= r %></option><% }) %>
+          </select>
+          <button class="btn btn-danger btn-block" type="submit" style="margin-top:.5rem">Odrzuć ofertę</button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+
+  <!-- Opinia (pkt 10) -->
+  <% if (viewerIsClient && (canReview || review)) { %>
+    <div class="card">
+      <h2>Opinia</h2>
+      <% if (review) { %>
+        <div class="row"><span class="stars">★ <%= review.rating %>/5</span><span class="badge badge-ok">Klient zaakceptował ofertę</span></div>
+        <% if (review.comment) { %><p style="margin-top:.5rem"><%= review.comment %></p><% } %>
+        <div class="small muted">Wystawiono <%= fmtDate(review.created_at) %>. Do jednej oferty przysługuje jedna opinia.</div>
+      <% } else { %>
+        <form method="post" action="/klient/oferty/<%= offer.id %>/opinia">
+          <div class="field">
+            <label for="rating">Ocena</label>
+            <select id="rating" name="rating" required>
+              <option value="5">★★★★★ — bardzo dobrze</option>
+              <option value="4">★★★★ — dobrze</option>
+              <option value="3">★★★ — poprawnie</option>
+              <option value="2">★★ — słabo</option>
+              <option value="1">★ — źle</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="comment">Komentarz</label>
+            <textarea id="comment" name="comment" placeholder="Jak przebiegła współpraca, terminowość, jakość wykonania"></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Wystaw opinię</button>
+        </form>
+      <% } %>
+    </div>
+  <% } %>
+
+  <!-- Aktualizacja po pomiarze (pkt 9) -->
+  <% if (!viewerIsClient && (offer.status === 'pending' || offer.status === 'accepted')) { %>
+    <div class="card">
+      <h2>Zmiana po pomiarze</h2>
+      <p class="small muted">Jeśli po pomiarze zmieni się cena, ilości lub zakres, wystaw zaktualizowaną wersję do zatwierdzenia. Wcześniejsza wersja zostanie w historii.</p>
+      <a class="btn" href="<%= offer.offer_kind === 'material'
+        ? '/hurtownia/zapytania/' + listing.id + '/wycena?aktualizacja=1'
+        : '/wykonawca/zlecenia/' + listing.id + '/wycena?aktualizacja=1' %>">Wystaw zaktualizowaną wersję</a>
+    </div>
+  <% } %>
+
+  <% if (versions && versions.length > 1) { %>
+    <div class="card">
+      <h2>Historia wersji</h2>
+      <ul class="timeline">
+        <% versions.forEach((v) => { %>
+          <li>
+            <span class="offer-number"><%= v.number %></span> — wersja <%= v.version %>,
+            <span class="badge <%= (STATUS[v.status] || ['badge'])[0] %>"><%= (STATUS[v.status] || ['', v.status])[1] %></span>
+            <span class="small muted"><%= fmtDate(v.created_at) %></span>
+            <% if (String(v.id) !== String(offer.id)) { %>
+              <a class="small" href="<%= viewerIsClient ? '/klient/oferty/' + v.id : (offer.offer_kind === 'material' ? '/hurtownia/oferty/' : '/wykonawca/oferty/') + v.id %>">otwórz</a>
+            <% } %>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

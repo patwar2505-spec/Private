@@ -1,0 +1,104 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <div class="row small muted"><a href="/hurtownia/zapytania/<%= listing.id %>">← Wróć do zapytania</a></div>
+  <h1><%= parentOffer ? 'Zaktualizowana wycena materiałów' : 'Wycena materiałów' %></h1>
+  <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= listing.city %></div>
+  <% if (error) { %><div class="alert alert-err"><%= error %></div><% } %>
+
+  <% if (listing.materials_list) { %>
+    <div class="card card-tight"><strong class="small">Lista klienta</strong><p class="small" style="white-space:pre-wrap; margin:.4rem 0 0"><%= listing.materials_list %></p></div>
+  <% } %>
+
+  <form class="stack" method="post" action="/hurtownia/zapytania/<%= listing.id %>/wycena">
+    <% if (parentOffer) { %><input type="hidden" name="parent_offer_id" value="<%= parentOffer.id %>"><% } %>
+
+    <div class="card">
+      <h2>Pozycje materiałowe</h2>
+      <p class="small muted">Produkty, ilości, ceny jednostkowe, dostępność i zamienniki. Suma pozycji i dostawa złożą się na cenę oferty.</p>
+      <div class="table-scroll">
+        <table class="data">
+          <thead>
+            <tr>
+              <th style="min-width:40px">#</th>
+              <th style="min-width:200px">Produkt</th>
+              <th style="min-width:160px">Parametry</th>
+              <th style="min-width:90px">Ilość</th>
+              <th style="min-width:80px">Jedn.</th>
+              <th style="min-width:110px">Cena jedn.</th>
+              <th style="min-width:110px" class="num">Wartość</th>
+              <th style="min-width:140px">Dostępność</th>
+              <th style="min-width:150px">Zamiennik</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody data-items>
+            <% for (let i = 0; i < 4; i++) { %>
+              <tr data-item-row>
+                <td data-nr><%= i + 1 %></td>
+                <td><input type="text" name="item_name" placeholder="np. Styropian grafitowy EPS 70"></td>
+                <td><input type="text" name="item_params" placeholder="np. 15 cm, paczka 2,5 m²"></td>
+                <td><input type="number" step="any" min="0" name="item_qty"></td>
+                <td><input type="text" name="item_unit" placeholder="m²"></td>
+                <td><input type="number" step="0.01" min="0" name="item_price"></td>
+                <td class="num" data-total>—</td>
+                <td><input type="text" name="item_availability" placeholder="np. z magazynu, 3 dni"></td>
+                <td><input type="text" name="item_substitute" placeholder="np. EPS 80 w tej samej cenie"></td>
+                <td><button class="btn btn-sm btn-danger" type="button" data-del-row>×</button></td>
+              </tr>
+            <% } %>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6" class="strong">Suma pozycji</td>
+              <td class="num"><strong data-sum>—</strong></td>
+              <td colspan="3"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <button class="btn btn-sm" type="button" data-add-row style="margin-top:.75rem">+ Dodaj pozycję</button>
+    </div>
+
+    <div class="card">
+      <h2>Dostawa i warunki</h2>
+      <div class="inline-fields inline-fields-2">
+        <div class="field">
+          <label for="delivery_cost">Koszt dostawy (zł)</label>
+          <input id="delivery_cost" type="number" step="0.01" min="0" name="delivery_cost">
+        </div>
+        <div class="field">
+          <label for="delivery_term">Termin dostawy</label>
+          <input id="delivery_term" type="text" name="delivery_term" placeholder="np. 3 dni robocze od zamówienia">
+        </div>
+      </div>
+      <div class="inline-fields inline-fields-2">
+        <div class="field">
+          <label for="estimate_type">Rodzaj wyceny</label>
+          <select id="estimate_type" name="estimate_type">
+            <option value="orientacyjna">Orientacyjna</option>
+            <option value="koncowa">Końcowa</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="valid_until">Ważność wyceny</label>
+          <input id="valid_until" type="text" name="valid_until" placeholder="np. 14 dni">
+        </div>
+      </div>
+      <div class="field">
+        <label for="availability">Uwagi o dostępności</label>
+        <input id="availability" type="text" name="availability" placeholder="np. komplet z magazynu, siatka na zamówienie">
+      </div>
+      <div class="field">
+        <label for="scope">Zakres oferty</label>
+        <textarea id="scope" name="scope" style="min-height:70px" placeholder="Co obejmuje wycena, warunki rozładunku, zwroty"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <button class="btn btn-ok btn-lg btn-block" type="submit">Wyślij wycenę do klienta</button>
+      <p class="small muted" style="margin:.75rem 0 0">Nazwa hurtowni i kontakt pozostają ukryte do momentu akceptacji oferty.</p>
+    </div>
+  </form>
+</div>
+<script src="/static/js/items.js"></script>
+<%- include('../partials/footer') %>

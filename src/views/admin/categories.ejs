@@ -1,0 +1,56 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <h1>Kategorie</h1>
+  <p class="muted small">Kategorie i podkategorie prac oraz materiałów. Wyłączona kategoria znika z formularzy, ale zostaje przy istniejących ogłoszeniach.</p>
+
+  <form class="card" method="post" action="/admin/kategorie">
+    <h2>Dodaj kategorię</h2>
+    <div class="inline-fields inline-fields-2">
+      <div class="field">
+        <label for="name">Nazwa</label>
+        <input id="name" type="text" name="name" required>
+      </div>
+      <div class="field">
+        <label for="kind">Rodzaj</label>
+        <select id="kind" name="kind">
+          <option value="work">Prace</option>
+          <option value="material">Materiały</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="parent_id">Kategoria nadrzędna (opcjonalnie)</label>
+      <select id="parent_id" name="parent_id">
+        <option value="">— główna kategoria —</option>
+        <% all.filter((c) => !c.parent_id).forEach((c) => { %>
+          <option value="<%= c.id %>"><%= c.kind === 'material' ? '[M] ' : '' %><%= c.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Dodaj</button>
+  </form>
+
+  <% [['Prace', work], ['Materiały', material]].forEach(([label, tree]) => { %>
+    <div class="panel">
+      <div class="panel-head"><%= label %></div>
+      <div class="panel-body">
+        <% tree.forEach((p) => { %>
+          <div style="padding:.5rem 0; border-bottom:1px solid var(--line-2)">
+            <div class="row-between">
+              <strong><%= p.name %></strong>
+              <form method="post" action="/admin/kategorie/<%= p.id %>" class="row" style="margin:0">
+                <input type="hidden" name="action" value="toggle">
+                <button class="btn btn-sm" type="submit"><%= p.is_active ? 'Wyłącz' : 'Włącz' %></button>
+              </form>
+            </div>
+            <div class="row small muted" style="margin-top:.3rem">
+              <% p.children.forEach((ch) => { %><span class="badge"><%= ch.name %></span><% }) %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  <% }) %>
+</div>
+<%- include('../partials/footer') %>

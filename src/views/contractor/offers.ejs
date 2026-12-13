@@ -1,0 +1,36 @@
+<%- include('../partials/header') %>
+<%
+  const OST = {
+    pending: ['badge-warn','Oczekuje na decyzję'], accepted: ['badge-ok','Zaakceptowana'],
+    rejected: ['badge-danger','Odrzucona'], superseded: ['badge','Zastąpiona'], withdrawn: ['badge','Wycofana'],
+  };
+%>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <h1>Moje wyceny</h1>
+  <% if (!rows.length) { %>
+    <div class="card empty"><span class="empty-icon">📋</span>Nie złożyłeś jeszcze żadnej wyceny.</div>
+  <% } else { %>
+    <div class="panel table-scroll">
+      <table class="data">
+        <thead><tr><th>Numer</th><th>Zlecenie</th><th>Rodzaj</th><th>Status</th><th>Złożono</th><th></th></tr></thead>
+        <tbody>
+          <% rows.forEach((o) => { %>
+            <tr>
+              <td class="offer-number"><%= o.number %><% if (o.version > 1) { %><div class="small muted">wersja <%= o.version %></div><% } %></td>
+              <td><%= o.listing_title %><div class="small muted"><%= o.city %></div></td>
+              <td><span class="badge <%= o.estimate_type === 'koncowa' ? 'badge-brand' : 'badge-accent' %>"><%= o.estimate_type %></span></td>
+              <td>
+                <span class="badge <%= (OST[o.status] || ['badge'])[0] %>"><%= (OST[o.status] || ['', o.status])[1] %></span>
+                <% if (o.reject_reason) { %><div class="small muted"><%= o.reject_reason %></div><% } %>
+              </td>
+              <td class="small muted"><%= fmtDate(o.created_at) %></td>
+              <td><a class="btn btn-sm" href="/wykonawca/oferty/<%= o.id %>">Otwórz</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

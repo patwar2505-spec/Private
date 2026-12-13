@@ -1,0 +1,308 @@
+'use strict';
+/**
+ * Test scenariuszy odbioru z punktu 14 specyfikacji.
+ * Uruchomienie: node tests/e2e.js  (serwer musi działać na PORT, domyślnie 3000)
+ */
+const BASE = process.env.BASE || 'http://localhost:3000';
+
+let pass = 0, fail = 0;
+const results = [];
+function check(name, ok, detail) {
+  if (ok) { pass++; results.push(`  OK   ${name}`); }
+  else { fail++; results.push(`  BŁĄD ${name}${detail ? ' — ' + detail : ''}`); }
+}
+
+function session() {
+  const jar = new Map();
+  return {
+    jar,
+    async req(path, { method = 'GET', body, form, redirect = 'manual' } = {}) {
+      const headers = {};
+      const cookie = [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+      if (cookie) headers.cookie = cookie;
+      let payload;
+      if (form) {
+        headers['content-type'] = 'application/x-www-form-urlencoded';
+        const sp = new URLSearchParams();
+        for (const [k, v] of Object.entries(form)) {
+          if (Array.isArray(v)) v.forEach((x) => sp.append(k, x));
+          else if (v !== undefined && v !== null) sp.append(k, v);
+        }
+        payload = sp.toString();
+      }
+      else if (body) payload = body;
+      const res = await fetch(BASE + path, { method, headers, body: payload, redirect });
+      const setCookie = res.headers.getSetCookie ? res.headers.getSetCookie() : [];
+      for (const c of setCookie) {
+        const [pair] = c.split(';');
+        const i = pair.indexOf('=');
+        const k = pair.slice(0, i).trim();
+        const v = pair.slice(i + 1).trim();
+        if (v) jar.set(k, v); else jar.delete(k);
+      }
+      const text = res.headers.get('content-type')?.includes('text') ? await res.text() : '';
+      return { status: res.status, location: res.headers.get('location'), text };
+    },
+  };
+}
+
+async function login(email, password = 'demo1234') {
+  const s = session();
+  const r = await s.req('/logowanie', { method: 'POST', form: { email, password } });
+  if (r.status !== 302) throw new Error(`Logowanie ${email} nie powiodło się (status ${r.status})`);
+  return s;
+}
+
+(async () => {
+  console.log('\n=== SCENARIUSZE ODBIORU (pkt 14) ===\n');
+
+  // --- Scenariusz 1: klient publikuje zlecenie, drugi klient nie ma dostępu ---
+  const klient = await login('klient@platforma.test');
+  const klient2 = await login('klient2@platforma.test');
+
+  const catRes = await klient.req('/klient/nowe');
+  check('Klient otwiera wybór kategorii', catRes.status === 200);
+
+  // Kategoria "Izolacja i ocieplenie"
+  const formPage = await klient.req('/klient/nowe?kategoria=' + encodeURIComponent(await (async () => {
+    const r = await klient.req('/klient/nowe');
+    const m = r.text.match(/kategoria=(\d+)">Izolacja i ocieplenie/);
+    return m ? m[1] : '1';
+  })()));
+  check('Formularz dopasowuje pytania do kategorii', /Powierzchnia ścian/.test(formPage.text), 'brak pola z m² ścian');
+
+  const fieldIds = [...formPage.text.matchAll(/name="field_(\d+)"/g)].map((m) => m[1]);
+  const labelOf = (id) => {
+    const m = formPage.text.match(new RegExp(`for="field_${id}">([^<]*)`));
+    return m ? m[1].trim() : '';
+  };
+  const byLabel = {};
+  fieldIds.forEach((id) => { byLabel[labelOf(id).replace(/\s*\(.*/, '')] = id; });
+
+  const form = {
+    category_id: (formPage.text.match(/name="category_id" value="(\d+)"/) || [])[1],
+    title: 'Ocieplenie domu jednorodzinnego — Rybnik',
+    description: 'Dom parterowy z poddaszem, ściany z pustaka. Proszę o wycenę z rusztowaniem.',
+    city: 'Rybnik',
+    preferred_term: 'kwiecień–maj',
+    address_private: 'ul. Przykładowa 14',
+    wants_materials: '1',
+    materials_list: 'styropian grafitowy 15 cm, klej, siatka, tynk silikonowy',
+    action: 'publish',
+  };
+  if (byLabel['Powierzchnia ścian']) form[`field_${byLabel['Powierzchnia ścian']}`] = '180';
+  if (byLabel['Powierzchnia otworów']) form[`field_${byLabel['Powierzchnia otworów']}`] = '20';
+  if (byLabel['Liczba kondygnacji']) form[`field_${byLabel['Liczba kondygnacji']}`] = '2';
+
+  const created = await klient.req('/klient/nowe', { method: 'POST', form });
+  check('Klient publikuje zlecenie', created.status === 302 && /\/klient\/zlecenia\/\d+/.test(created.location || ''), `status ${created.status}`);
+  const listingId = Number((created.location || '').match(/zlecenia\/(\d+)/)[1]);
+
+  const notifiedInfo = decodeURIComponent((created.location || '').split('ok=')[1] || '');
+  check('Powiadomienia poszły do dopasowanych kont', /Powiadomienia: [1-9]/.test(notifiedInfo), notifiedInfo);
+
+  const otherClient = await klient2.req(`/klient/zlecenia/${listingId}`);
+  check('Drugi klient NIE ma dostępu do cudzego zlecenia', otherClient.status === 403, `status ${otherClient.status}`);
+
+  // --- Scenariusz 2: obszar "Rybnik + 109 km" i powiadomienia ---
+  const wykonawca = await login('wykonawca@platforma.test');
+  const dash = await wykonawca.req('/wykonawca');
+  check('Wykonawca ma obszar Rybnik + 109 km', /Rybnik \+ 109 km/.test(dash.text));
+  check('Wykonawca widzi dopasowane zlecenie', dash.text.includes(`/wykonawca/zlecenia/${listingId}`), 'zlecenia nie ma na liście');
+
+  const wNotif = await wykonawca.req('/powiadomienia');
+  check('Wykonawca dostał powiadomienie o nowym zleceniu', /Nowe zlecenie w Twoim obszarze/.test(wNotif.text));
+
+  const hurtownia = await login('hurtownia@platforma.test');
+  const hNotif = await hurtownia.req('/powiadomienia');
+  check('Hurtownia dostała powiadomienie o zapytaniu materiałowym', /Nowe zapytanie materiałowe/.test(hNotif.text));
+
+  // Wykonawca spoza obszaru/kategorii nie widzi zlecenia
+  const dekarz = await login('dekarz@platforma.test');
+  const dekarzView = await dekarz.req(`/wykonawca/zlecenia/${listingId}`);
+  check('Wykonawca z innej branży NIE ma dostępu do zlecenia', dekarzView.status === 403, `status ${dekarzView.status}`);
+
+  // --- Scenariusz 3: katalog, typ profilu, zaproszenie do wyceny ---
+  const katalog = await klient.req('/wykonawcy?q=z%C5%82ota');
+  check('Klient znajduje wykonawcę do drobnych prac', /Jacek/.test(katalog.text));
+  check('Katalog pokazuje typ profilu', /Osoba prywatna/.test(katalog.text));
+
+  const zlotaId = Number((katalog.text.match(/\/wykonawcy\/(\d+)/) || [])[1]);
+  const invite = await klient.req('/klient/zaproszenia', {
+    method: 'POST',
+    form: { contractor_id: String(zlotaId), listing_id: String(listingId), message: 'Proszę o wycenę z rusztowaniem', back: '/klient' },
+  });
+  check('Klient wysyła zaproszenie do wyceny', invite.status === 302);
+
+  const zlota = await login('zlotarak@platforma.test');
+  const zNotif = await zlota.req('/powiadomienia');
+  check('Zaproszony wykonawca dostał powiadomienie', /Zaproszenie do wyceny/.test(zNotif.text));
+  const zView = await zlota.req(`/wykonawca/zlecenia/${listingId}`);
+  check('Zaproszony wykonawca widzi zlecenie mimo innej branży', zView.status === 200, `status ${zView.status}`);
+
+  // --- Scenariusz 4: wycena wykonawcy i równoległa wycena hurtowni ---
+  const offerForm = {
+    variant: ['labor_materials', 'labor_only'],
+    price_min_labor_materials: '32000',
+    scope_labor_materials: 'Ocieplenie 160 m² styropianem grafitowym 15 cm z tynkiem silikonowym.',
+    price_min_labor_only: '14400',
+    scope_labor_only: 'Sama robocizna, materiały kupuje klient.',
+    estimate_type: 'orientacyjna',
+    term: '3 tygodnie od akceptacji',
+    valid_until: '30 dni',
+    scope: 'Przygotowanie podłoża, klejenie, kołkowanie, siatka, tynk. Uprzątnięcie terenu.',
+    extra_costs: 'Rusztowanie 1 200 zł, wywóz odpadów 300 zł',
+    item_group: ['labor', 'material'],
+    item_name: ['Ocieplenie ścian — robocizna', 'Styropian grafitowy EPS 70'],
+    item_params: ['metoda lekka mokra', 'grubość 15 cm'],
+    item_qty: ['160', '160'],
+    item_unit: ['m²', 'm²'],
+    item_waste: ['', '5'],
+    item_price: ['90', '48'],
+    item_assumptions: ['180 m² ścian minus 20 m² otworów', 'zapas 5% na docinki'],
+    item_tbd: [],
+  };
+  const offerRes = await wykonawca.req(`/wykonawca/zlecenia/${listingId}/wycena`, { method: 'POST', form: offerForm });
+  check('Wykonawca składa szczegółową wycenę', offerRes.status === 302 && /\/wykonawca\/oferty\/\d+/.test(offerRes.location || ''), `status ${offerRes.status}`);
+  const workOfferId = Number((offerRes.location || '').match(/oferty\/(\d+)/)[1]);
+
+  const offerView = await wykonawca.req(`/wykonawca/oferty/${workOfferId}`);
+  check('Rozpiska liczy ilość do zakupu z zapasem (168 m²)', /168/.test(offerView.text), 'brak wyliczenia 160 + 5%');
+  check('Rozpiska liczy wartość robocizny (14 400 zł)', /14\s?400/.test(offerView.text.replace(/&nbsp;/g, ' ')), 'brak 14 400 zł');
+
+  const matForm = {
+    item_name: ['Styropian grafitowy EPS 70 15 cm', 'Klej do styropianu', 'Siatka z włókna szklanego'],
+    item_params: ['paczka 2,5 m²', 'worek 25 kg', 'rolka 50 m²'],
+    item_qty: ['168', '35', '180'],
+    item_unit: ['m²', 'szt.', 'm²'],
+    item_price: ['46', '38', '4.5'],
+    item_availability: ['z magazynu', 'z magazynu', '3 dni'],
+    item_substitute: ['EPS 80 w tej samej cenie', '', ''],
+    delivery_cost: '350',
+    delivery_term: '3 dni robocze',
+    estimate_type: 'orientacyjna',
+    valid_until: '14 dni',
+    availability: 'Komplet poza siatką z magazynu',
+    scope: 'Materiały z dostawą pod wskazany adres, rozładunek po stronie klienta.',
+  };
+  const matRes = await hurtownia.req(`/hurtownia/zapytania/${listingId}/wycena`, { method: 'POST', form: matForm });
+  check('Hurtownia równolegle składa wycenę materiałów', matRes.status === 302, `status ${matRes.status}`);
+  const matOfferId = Number((matRes.location || '').match(/oferty\/(\d+)/)[1]);
+
+  // --- Izolacja ofert: każdy oferent widzi tylko swoją wycenę ---
+  const crossView = await hurtownia.req(`/hurtownia/oferty/${workOfferId}`);
+  check('Hurtownia NIE ma dostępu do oferty wykonawcy', crossView.status === 403, `status ${crossView.status}`);
+  const crossView2 = await wykonawca.req(`/wykonawca/oferty/${matOfferId}`);
+  check('Wykonawca NIE ma dostępu do oferty hurtowni', crossView2.status === 403, `status ${crossView2.status}`);
+  const crossView3 = await klient2.req(`/klient/oferty/${workOfferId}`);
+  check('Drugi klient NIE ma dostępu do cudzej oferty', crossView3.status === 403, `status ${crossView3.status}`);
+
+  // --- Anonimowość oferenta przed akceptacją ---
+  const compare = await klient.req(`/klient/zlecenia/${listingId}/porownanie?rodzaj=work`);
+  check('Porównanie ofert działa', compare.status === 200);
+  check('Dane oferenta ukryte do akceptacji', !/ZIELBUD/.test(compare.text), 'nazwa firmy widoczna przed akceptacją');
+
+  // --- Scenariusz 5: akceptacja, kontakt, historia, odrzucenie z powodem ---
+  const accept = await klient.req(`/klient/oferty/${workOfferId}/akceptuj`, { method: 'POST', form: {} });
+  check('Klient akceptuje ofertę wykonawcy', accept.status === 302, `status ${accept.status}`);
+
+  const afterAccept = await klient.req(`/klient/oferty/${workOfferId}`);
+  check('Po akceptacji klient widzi nazwę firmy', /ZIELBUD/.test(afterAccept.text));
+  check('Po akceptacji klient widzi telefon oferenta', /602200300/.test(afterAccept.text), 'brak telefonu');
+
+  const contractorSide = await wykonawca.req(`/wykonawca/oferty/${workOfferId}`);
+  check('Wykonawca widzi dane kontaktowe klienta po akceptacji', /601100200/.test(contractorSide.text), 'brak telefonu klienta');
+  check('Wykonawca widzi adres prac po akceptacji', /Przykładowa 14/.test(contractorSide.text));
+
+  const wNotif2 = await wykonawca.req('/powiadomienia');
+  check('Wykonawca dostał powiadomienie o wyborze', /Twoja oferta została wybrana/.test(wNotif2.text));
+
+  const history = await klient.req('/klient/historia');
+  check('Zaakceptowana wycena jest w historii z numerem', /W\/\d{4}\/\d{4}/.test(history.text));
+
+  // Odrzucenie pozostałych z powodem — najpierw druga oferta od złotej rączki
+  const zlotaOffer = await zlota.req(`/wykonawca/zlecenia/${listingId}/wycena`, {
+    method: 'POST',
+    form: {
+      variant: 'labor_only', price_min_labor_only: '18000', estimate_type: 'orientacyjna',
+      term: '2 tygodnie', valid_until: '14 dni', scope: 'Sama robocizna.',
+      item_name: ['Robocizna'], item_qty: ['160'], item_unit: ['m²'], item_price: ['112'], item_group: ['labor'],
+    },
+  });
+  const zlotaOfferId = Number((zlotaOffer.location || '').match(/oferty\/(\d+)/)[1]);
+  const rejectAll = await klient.req(`/klient/zlecenia/${listingId}/odrzuc-pozostale`, {
+    method: 'POST', form: { kind: 'work', reason: 'Wybrałem inną ofertę' },
+  });
+  check('Klient odrzuca pozostałe oferty jednym działaniem', rejectAll.status === 302);
+  const zNotif2 = await zlota.req('/powiadomienia');
+  check('Odrzucony oferent dostaje decyzję i powód', /Wybrałem inną ofertę/.test(zNotif2.text));
+  const zOfferView = await zlota.req(`/wykonawca/oferty/${zlotaOfferId}`);
+  check('Odrzucony oferent widzi powód przy swojej ofercie', /Wybrałem inną ofertę/.test(zOfferView.text));
+
+  // --- Scenariusz 6: osobna akceptacja hurtowni i opinie ---
+  const acceptMat = await klient.req(`/klient/oferty/${matOfferId}/akceptuj`, { method: 'POST', form: {} });
+  check('Klient osobno akceptuje ofertę hurtowni', acceptMat.status === 302, `status ${acceptMat.status}`);
+  const matAfter = await klient.req(`/klient/oferty/${matOfferId}`);
+  check('Po akceptacji widoczne dane hurtowni', /BUDMAX/.test(matAfter.text));
+
+  const rev1 = await klient.req(`/klient/oferty/${workOfferId}/opinia`, { method: 'POST', form: { rating: '5', comment: 'Solidnie i w terminie.' } });
+  check('Opinia do zaakceptowanej oferty wykonawcy', rev1.status === 302, `status ${rev1.status}`);
+  const rev2 = await klient.req(`/klient/oferty/${matOfferId}/opinia`, { method: 'POST', form: { rating: '4', comment: 'Dostawa zgodnie z ustaleniami.' } });
+  check('Opinia do zaakceptowanej oferty hurtowni', rev2.status === 302, `status ${rev2.status}`);
+  const rev3 = await klient.req(`/klient/oferty/${workOfferId}/opinia`, { method: 'POST', form: { rating: '1', comment: 'druga opinia' } });
+  check('Druga opinia do tej samej oferty jest blokowana', rev3.status === 403, `status ${rev3.status}`);
+  const revOther = await klient2.req(`/klient/oferty/${matOfferId}/opinia`, { method: 'POST', form: { rating: '1' } });
+  check('Opinia od obcego klienta jest blokowana', revOther.status === 403, `status ${revOther.status}`);
+
+  const profilePage = await klient.req(`/wykonawcy/${(await klient.req('/wykonawcy?q=ZIELBUD')).text.match(/\/wykonawcy\/(\d+)/)[1]}`);
+  check('Średnia ocen widoczna na profilu wykonawcy', /★ 5/.test(profilePage.text));
+
+  // --- Scenariusz 7: bezpośredni link do chronionego zasobu ---
+  const anon = session();
+  const anonOffer = await anon.req(`/klient/oferty/${workOfferId}`);
+  check('Niezalogowany nie wchodzi na cudzą ofertę', anonOffer.status === 302 && /logowanie/.test(anonOffer.location || ''), `status ${anonOffer.status}`);
+
+  // Zlecenie ze zdjeciem - do testu chronionych plikow
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const fd = new FormData();
+  fd.append('category_id', form.category_id);
+  fd.append('title', 'Ocieplenie garażu — zdjęcia');
+  fd.append('city', 'Rybnik');
+  fd.append('action', 'publish');
+  fd.append('photos', new Blob([png], { type: 'image/png' }), 'sciana.png');
+  const withPhoto = await klient.req('/klient/nowe', { method: 'POST', body: fd });
+  check('Klient publikuje zlecenie ze zdjęciem', withPhoto.status === 302, `status ${withPhoto.status}`);
+  const photoListingId = Number((withPhoto.location || '').match(/zlecenia\/(\d+)/)[1]);
+
+  const photoRow = await klient.req(`/klient/zlecenia/${photoListingId}`);
+  const photoId = (photoRow.text.match(/\/zdjecie\/(\d+)/) || [])[1];
+  if (photoId) {
+    const p1 = await klient2.req(`/zdjecie/${photoId}`);
+    check('Bezpośredni link do chronionego zdjęcia respektuje uprawnienia', p1.status === 403, `status ${p1.status}`);
+    const p2 = await klient.req(`/zdjecie/${photoId}`);
+    check('Właściciel zlecenia otwiera własne zdjęcie', p2.status === 200, `status ${p2.status}`);
+    const p3 = await wykonawca.req(`/zdjecie/${photoId}`);
+    check('Wykonawca z pasującego obszaru otwiera zdjęcie zlecenia', p3.status === 200, `status ${p3.status}`);
+    const p4 = await dekarz.req(`/zdjecie/${photoId}`);
+    check('Wykonawca spoza kategorii NIE otwiera zdjęcia', p4.status === 403, `status ${p4.status}`);
+    const p5 = await session().req(`/zdjecie/${photoId}`);
+    check('Niezalogowany NIE otwiera chronionego zdjęcia', p5.status === 403, `status ${p5.status}`);
+  } else {
+    results.push('  —    Test zdjęć pominięty (ogłoszenie bez zdjęć)');
+  }
+
+  // Role: klient nie wchodzi do panelu wykonawcy i odwrotnie
+  const roleCheck1 = await klient.req('/wykonawca');
+  check('Klient nie ma dostępu do panelu wykonawcy', roleCheck1.status === 403, `status ${roleCheck1.status}`);
+  const roleCheck2 = await wykonawca.req('/klient');
+  check('Wykonawca nie ma dostępu do panelu klienta', roleCheck2.status === 403, `status ${roleCheck2.status}`);
+  const roleCheck3 = await wykonawca.req('/admin');
+  check('Wykonawca nie ma dostępu do panelu administratora', roleCheck3.status === 403, `status ${roleCheck3.status}`);
+
+  console.log(results.join('\n'));
+  console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);
+  process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('Test przerwany:', e); process.exit(2); });

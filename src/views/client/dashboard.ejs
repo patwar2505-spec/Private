@@ -1,0 +1,73 @@
+<%- include('../partials/header') %>
+<%
+  const ST = {
+    draft:       ['badge',        'Szkic'],
+    open:        ['badge-ok',     'Aktywne'],
+    work_closed: ['badge-brand',  'Wykonawca wybrany'],
+    closed:      ['badge',        'Zamknięte'],
+    cancelled:   ['badge-danger', 'Wycofane'],
+  };
+%>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <div class="row-between">
+    <h1 style="margin:0">Moje zlecenia</h1>
+    <div class="row">
+      <a class="btn" href="/klient/historia">Historia wycen</a>
+      <a class="btn btn-primary" href="/klient/nowe">Dodaj zlecenie</a>
+    </div>
+  </div>
+
+  <% if (!listings.length) { %>
+    <div class="card empty">
+      <span class="empty-icon">🧱</span>
+      <p>Nie masz jeszcze żadnego zlecenia.</p>
+      <a class="btn btn-primary" href="/klient/nowe">Dodaj pierwsze zlecenie</a>
+    </div>
+  <% } else { %>
+    <div class="stack">
+      <% listings.forEach((l) => { %>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 style="margin-bottom:.25rem">
+                <a href="/klient/zlecenia/<%= l.id %>">#<%= l.id %> — <%= l.title %></a>
+              </h3>
+              <div class="row small muted">
+                <span class="badge <%= (ST[l.status] || ['badge'])[0] %>"><%= (ST[l.status] || ['', l.status])[1] %></span>
+                <span><%= l.category_path %></span>
+                <span>· <%= l.city %></span>
+                <% if (l.photo_count) { %><span>· <%= l.photo_count %> zdjęć</span><% } %>
+                <% if (l.needs_measurement) { %><span class="badge badge-warn">Potrzebny pomiar</span><% } %>
+              </div>
+            </div>
+            <div class="row">
+              <% if (l.status === 'draft') { %>
+                <form method="post" action="/klient/zlecenia/<%= l.id %>/publikuj" style="margin:0">
+                  <button class="btn btn-sm btn-primary" type="submit">Opublikuj</button>
+                </form>
+              <% } %>
+              <a class="btn btn-sm" href="/klient/zlecenia/<%= l.id %>">Otwórz</a>
+            </div>
+          </div>
+
+          <div class="row small">
+            <span class="badge <%= l.work_offers ? 'badge-accent' : '' %>">
+              Wyceny prac: <%= l.work_offers %>
+            </span>
+            <% if (l.wants_materials) { %>
+              <span class="badge <%= l.material_offers ? 'badge-accent' : '' %>">
+                Wyceny materiałów: <%= l.material_offers %>
+              </span>
+            <% } %>
+            <% if (l.accepted) { %><span class="badge badge-ok">Zaakceptowane: <%= l.accepted %></span><% } %>
+            <% if (l.work_offers > 1) { %>
+              <a class="small" href="/klient/zlecenia/<%= l.id %>/porownanie">Porównaj oferty →</a>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

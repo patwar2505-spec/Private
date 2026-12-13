@@ -1,0 +1,76 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <h1>Moderacja</h1>
+
+  <div class="panel">
+    <div class="panel-head">Zgłoszenia (<%= reports.length %>)</div>
+    <div class="panel-body">
+      <% if (!reports.length) { %><p class="small muted">Brak otwartych zgłoszeń.</p><% } else { %>
+        <div class="table-scroll">
+          <table class="data">
+            <thead><tr><th>#</th><th>Typ</th><th>Obiekt</th><th>Powód</th><th>Data</th></tr></thead>
+            <tbody>
+              <% reports.forEach((r) => { %>
+                <tr><td><%= r.id %></td><td><%= r.target_type %></td><td><%= r.target_id %></td><td class="small"><%= r.reason %></td><td class="small muted"><%= fmtDate(r.created_at) %></td></tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Opinie</div>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th>Oferta</th><th>Autor</th><th>Dotyczy</th><th>Ocena</th><th>Komentarz</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <% reviews.forEach((r) => { %>
+            <tr>
+              <td class="offer-number"><%= r.number %></td>
+              <td class="small"><%= r.author %></td>
+              <td class="small"><%= r.target %></td>
+              <td class="stars">★ <%= r.rating %></td>
+              <td class="small"><%= r.comment || '—' %></td>
+              <td><% if (r.is_hidden) { %><span class="badge badge-danger">Ukryta</span><% } else { %><span class="badge badge-ok">Widoczna</span><% } %></td>
+              <td>
+                <form method="post" action="/admin/moderacja/opinia/<%= r.id %>" style="margin:0">
+                  <button class="btn btn-sm" type="submit"><%= r.is_hidden ? 'Przywróć' : 'Ukryj' %></button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head">Ogłoszenia</div>
+    <div class="table-scroll">
+      <table class="data">
+        <thead><tr><th>#</th><th>Tytuł</th><th>Klient</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          <% listings.forEach((l) => { %>
+            <tr>
+              <td><%= l.id %></td>
+              <td><%= l.title %></td>
+              <td class="small muted"><%= l.email %></td>
+              <td><span class="badge <%= l.status === 'cancelled' ? 'badge-danger' : '' %>"><%= l.status %></span></td>
+              <td>
+                <form method="post" action="/admin/moderacja/ogloszenie/<%= l.id %>" style="margin:0">
+                  <button class="btn btn-sm <%= l.status === 'cancelled' ? '' : 'btn-danger' %>" type="submit">
+                    <%= l.status === 'cancelled' ? 'Przywróć' : 'Wycofaj' %>
+                  </button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

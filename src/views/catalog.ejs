@@ -1,0 +1,101 @@
+<%- include('partials/header') %>
+<div class="wrap stack">
+  <%- include('partials/flash') %>
+  <h1>Katalog wykonawców</h1>
+  <p class="muted small">Szukaj po nazwie firmy i miejscowości, albo po rodzaju usługi i obszarze. Telefon i e-mail pojawiają się po zaakceptowaniu oferty.</p>
+
+  <form class="card" method="get" action="/wykonawcy">
+    <div class="inline-fields inline-fields-2">
+      <div class="field" style="margin:0">
+        <label for="q">Nazwa lub opis</label>
+        <input id="q" type="search" name="q" value="<%= filters.q %>" placeholder="np. ZIELBUD, dachy, złota rączka">
+      </div>
+      <div class="field" style="margin:0">
+        <label for="miasto">Miejscowość</label>
+        <select id="miasto" name="miasto">
+          <option value="">— dowolna —</option>
+          <% cities.forEach((c) => { %><option value="<%= c %>" <%= filters.miasto === c ? 'selected' : '' %>><%= c %></option><% }) %>
+        </select>
+      </div>
+    </div>
+    <div class="inline-fields inline-fields-2" style="margin-top:.75rem">
+      <div class="field" style="margin:0">
+        <label for="kategoria">Rodzaj prac</label>
+        <select id="kategoria" name="kategoria">
+          <option value="">— dowolny —</option>
+          <% cats.forEach((p) => { %>
+            <option value="<%= p.id %>" <%= String(filters.kategoria) === String(p.id) ? 'selected' : '' %>><%= p.name %></option>
+            <% p.children.forEach((ch) => { %>
+              <option value="<%= ch.id %>" <%= String(filters.kategoria) === String(ch.id) ? 'selected' : '' %>>&nbsp;&nbsp;— <%= ch.name %></option>
+            <% }) %>
+          <% }) %>
+        </select>
+      </div>
+      <div class="field" style="margin:0">
+        <label for="typ">Typ wykonawcy</label>
+        <select id="typ" name="typ">
+          <option value="">— dowolny —</option>
+          <option value="company" <%= filters.typ === 'company' ? 'selected' : '' %>>Firma</option>
+          <option value="person" <%= filters.typ === 'person' ? 'selected' : '' %>>Osoba prywatna</option>
+        </select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:1rem">
+      <button class="btn btn-primary" type="submit">Filtruj</button>
+      <a class="btn" href="/wykonawcy">Wyczyść</a>
+    </div>
+  </form>
+
+  <div class="row-between">
+    <strong><%= contractors.length %> <%= contractors.length === 1 ? 'wykonawca' : 'wykonawców' %></strong>
+  </div>
+
+  <% if (!contractors.length) { %>
+    <div class="card empty"><span class="empty-icon">🔍</span>Brak wykonawców spełniających kryteria. Spróbuj poszerzyć wyszukiwanie.</div>
+  <% } else { %>
+    <div class="grid grid-2">
+      <% contractors.forEach((c) => { %>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 style="margin-bottom:.2rem"><a href="/wykonawcy/<%= c.user_id %>"><%= c.display_name %></a></h3>
+              <div class="row small muted">
+                <span class="badge <%= c.entity_type === 'person' ? '' : 'badge-brand' %>"><%= c.entity_type === 'person' ? 'Osoba prywatna' : 'Firma' %></span>
+                <span><%= c.city %> + <%= c.radius_km %> km</span>
+              </div>
+            </div>
+            <div style="text-align:right">
+              <% if (c.rating.count) { %>
+                <div class="stars">★ <%= c.rating.avg %></div>
+                <div class="small muted"><%= c.rating.count %> <%= c.rating.count === 1 ? 'opinia' : 'opinii' %></div>
+              <% } else { %>
+                <span class="small muted">Brak opinii</span>
+              <% } %>
+            </div>
+          </div>
+          <% if (c.description) { %><p class="small"><%= c.description.length > 160 ? c.description.slice(0, 160) + '…' : c.description %></p><% } %>
+          <div class="row small" style="margin-bottom:.75rem">
+            <% c.specializations.forEach((s) => { %><span class="badge"><%= s %></span><% }) %>
+          </div>
+          <div class="row">
+            <a class="btn btn-sm" href="/wykonawcy/<%= c.user_id %>">Zobacz profil<% if (c.gallery_count) { %> i <%= c.gallery_count %> zdjęć<% } %></a>
+            <% if (user && user.role === 'client' && myListings.length) { %>
+              <details style="flex:1">
+                <summary class="btn btn-sm btn-primary" style="list-style:none">Zaproś do wyceny</summary>
+                <form method="post" action="/klient/zaproszenia" style="margin-top:.5rem">
+                  <input type="hidden" name="contractor_id" value="<%= c.user_id %>">
+                  <input type="hidden" name="back" value="/wykonawcy">
+                  <select name="listing_id" required style="margin-bottom:.4rem">
+                    <% myListings.forEach((l) => { %><option value="<%= l.id %>">#<%= l.id %> — <%= l.title %></option><% }) %>
+                  </select>
+                  <button class="btn btn-sm btn-primary btn-block" type="submit">Wyślij zaproszenie</button>
+                </form>
+              </details>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/footer') %>

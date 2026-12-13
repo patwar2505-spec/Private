@@ -1,0 +1,32 @@
+<%- include('partials/header') %>
+<div class="wrap-narrow stack">
+  <div class="row-between">
+    <h1 style="margin:0">Powiadomienia</h1>
+    <% if (items.some((i) => !i.is_read)) { %>
+      <form method="post" action="/powiadomienia/przeczytane" style="margin:0">
+        <button class="btn btn-sm" type="submit">Oznacz wszystkie jako przeczytane</button>
+      </form>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <% if (!items.length) { %>
+      <div class="empty"><span class="empty-icon">🔔</span>Brak powiadomień. Pojawią się tu nowe zlecenia z Twojego obszaru, zaproszenia i decyzje o ofertach.</div>
+    <% } else { %>
+      <% items.forEach((n) => { %>
+        <div class="notif <%= n.is_read ? '' : 'unread' %>">
+          <div class="notif-dot" style="<%= n.is_read ? 'background:var(--line)' : '' %>"></div>
+          <div style="flex:1">
+            <div class="row-between">
+              <strong><%= n.title %></strong>
+              <span class="small muted"><%= fmtDate(n.created_at) %></span>
+            </div>
+            <% if (n.body) { %><div class="small muted"><%= n.body %></div><% } %>
+            <% if (n.link) { %><a class="small" href="/powiadomienia/<%= n.id %>">Otwórz →</a><% } %>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,108 @@
+'use strict';
+const express = require('express');
+const db = require('../lib/db');
+const { categoryTree, ratingFor, reviewsFor, profileOf, profileCategoryIds } = require('../lib/repo');
+
+const router = express.Router();
+
+// ---------- Strona główna (pkt 11) ----------
+router.get('/', (req, res) => {
+  if (req.user) {
+    const home = { client: '/klient', contractor: '/wykonawca', wholesaler: '/hurtownia', admin: '/admin' }[req.user.role];
+    if (home && req.query.start !== '1') return res.redirect(home);
+  }
+  res.render('home', {
+    title: 'Zlecenia budowlane i wyceny',
+    cats: categoryTree('work'),
+    stats: {
+      contractors: db.prepare("SELECT COUNT(*) c FROM users WHERE role='contractor' AND is_blocked=0 AND deleted_at IS NULL").get().c,
+      wholesalers: db.prepare("SELECT COUNT(*) c FROM users WHERE role='wholesaler' AND is_blocked=0 AND deleted_at IS NULL").get().c,
+      listings: db.prepare("SELECT COUNT(*) c FROM listings WHERE status='open'").get().c,
+    },
+  });
+});
+
+router.get('/jak-to-dziala', (_req, res) => res.render('static/how', { title: 'Jak to działa' }));
+router.get('/regulamin', (_req, res) => res.render('static/terms', { title: 'Regulamin' }));
+router.get('/prywatnosc', (_req, res) => res.render('static/privacy', { title: 'Polityka prywatności' }));
+
+// ---------- Katalog wykonawców (pkt 6, 11) ----------
+router.get('/wykonawcy', (req, res) => {
+  const { q = '', miasto = '', kategoria = '', typ = '' } = req.query;
+
+  let sql = `SELECT u.id, u.full_name, p.*
+             FROM users u JOIN profiles p ON p.user_id = u.id
+             WHERE u.role = 'contractor' AND u.is_blocked = 0 AND u.deleted_at IS NULL`;
+  const params = [];
+  if (q) { sql += ' AND (p.display_name LIKE ? OR p.description LIKE ?)'; params.push(`%${q}%`, `%${q}%`); }
+  if (miasto) { sql += ' AND p.city = ?'; params.push(miasto); }
+  if (typ === 'company' || typ === 'person') { sql += ' AND p.entity_type = ?'; params.push(typ); }
+  sql += ' ORDER BY p.display_name';
+
+  let rows = db.prepare(sql).all(...params);
+
+  if (kategoria) {
+    const catId = Number(kategoria);
+    const childIds = db.prepare('SELECT id FROM categories WHERE parent_id = ?').all(catId).map((r) => r.id);
+    const wanted = new Set([catId, ...childIds]);
+    rows = rows.filter((r) => profileCategoryIds(r.user_id).some((c) => wanted.has(c)));
+  }
+
+  const contractors = rows.map((r) => ({
+    ...r,
+    rating: ratingFor(r.user_id),
+    specializations: db
+      .prepare('SELECT c.name FROM profile_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.user_id = ? ORDER BY c.sort LIMIT 6')
+      .all(r.user_id).map((x) => x.name),
+    gallery_count: db.prepare('SELECT COUNT(*) c FROM photos WHERE gallery_user = ? AND is_hidden = 0').get(r.user_id).c,
+  }));
+
+  // Lista zleceń klienta do zaproszenia wprost z katalogu
+  const myListings = req.user && req.user.role === 'client'
+    ? db.prepare("SELECT id, title FROM listings WHERE client_id = ? AND status = 'open' ORDER BY id DESC").all(req.user.id)
+    : [];
+
+  res.render('catalog', {
+    title: 'Katalog wykonawców',
+    contractors,
+    cities: db.prepare('SELECT DISTINCT city FROM profiles WHERE city IS NOT NULL ORDER BY city').all().map((c) => c.city),
+    cats: categoryTree('work'),
+    filters: { q, miasto, kategoria, typ },
+    myListings,
+  });
+});
+
+// ---------- Profil wykonawcy (pkt 6) ----------
+router.get('/wykonawcy/:id', (req, res) => {
+  const profile = profileOf(req.params.id);
+  if (!profile || !profile.user_id) {
+    return res.status(404).render('error', { title: 'Nie znaleziono', code: 404, message: 'Taki profil nie istnieje.' });
+  }
+  const user = db.prepare('SELECT * FROM users WHERE id = ?').get(req.params.id);
+  if (!user || user.is_blocked || user.deleted_at || !['contractor', 'wholesaler'].includes(user.role)) {
+    return res.status(404).render('error', { title: 'Nie znaleziono', code: 404, message: 'Taki profil nie istnieje.' });
+  }
+
+  const myListings = req.user && req.user.role === 'client'
+    ? db.prepare(`SELECT l.id, l.title,
+                    (SELECT COUNT(*) FROM invitations i WHERE i.listing_id = l.id AND i.contractor_id = ?) AS invited
+                  FROM listings l WHERE l.client_id = ? AND l.status = 'open' ORDER BY l.id DESC`)
+        .all(user.id, req.user.id)
+    : [];
+
+  res.render('profile', {
+    title: profile.display_name || user.full_name,
+    profile, owner: user,
+    rating: ratingFor(user.id),
+    reviews: reviewsFor(user.id),
+    specializations: db
+      .prepare('SELECT c.name, c.parent_id FROM profile_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.user_id = ? ORDER BY c.sort')
+      .all(user.id),
+    gallery: db.prepare('SELECT * FROM photos WHERE gallery_user = ? AND is_hidden = 0 ORDER BY id DESC').all(user.id),
+    myListings,
+    // Telefon i e-mail pojawiają się dopiero po zaakceptowaniu oferty (pkt 6)
+    contactVisible: !!(req.user && (req.user.role === 'admin' || req.user.id === user.id)),
+  });
+});
+
+module.exports = router;

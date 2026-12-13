@@ -1,0 +1,74 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <div class="row-between">
+    <div>
+      <h1 style="margin:0">Zlecenia w moim obszarze</h1>
+      <div class="small muted">
+        <% if (area) { %>Obszar: <strong><%= area %></strong> · liczony w linii prostej<% } else { %>Obszar nieustawiony<% } %>
+        <% if (pendingInvites) { %> · <a href="/wykonawca/zaproszenia"><%= pendingInvites %> nowych zaproszeń</a><% } %>
+      </div>
+    </div>
+    <a class="btn" href="/wykonawca/profil">Ustawienia obszaru</a>
+  </div>
+
+  <% if (!profile || profile.lat === null) { %>
+    <div class="alert alert-warn">
+      Ustaw miejscowość, promień działania i specjalizacje, żeby zobaczyć pasujące zlecenia.
+      <a href="/wykonawca/profil">Przejdź do profilu →</a>
+    </div>
+  <% } %>
+
+  <form class="card card-tight" method="get" action="/wykonawca">
+    <div class="row">
+      <div style="flex:1; min-width:200px">
+        <label for="promien">Tymczasowo poszerz wyszukiwanie (km)</label>
+        <input id="promien" type="number" name="promien" min="1" max="500" value="<%= tempRadius || '' %>" placeholder="<%= profile ? profile.radius_km : 30 %>">
+      </div>
+      <div style="flex:1; min-width:200px">
+        <label for="kategoria">Kategoria</label>
+        <select id="kategoria" name="kategoria">
+          <option value="">— wszystkie moje —</option>
+          <% myCats.forEach((c) => { %><option value="<%= c.id %>" <%= String(filterCat) === String(c.id) ? 'selected' : '' %>><%= c.name %></option><% }) %>
+        </select>
+      </div>
+      <div style="align-self:flex-end"><button class="btn btn-primary" type="submit">Pokaż</button></div>
+    </div>
+    <div class="field-hint">Poszerzenie wyszukiwania nie zmienia ustawień alertów — powiadomienia nadal chodzą wg zapisanego promienia.</div>
+  </form>
+
+  <% if (!listings.length) { %>
+    <div class="card empty"><span class="empty-icon">🔎</span>Brak aktualnych zleceń w Twoim obszarze i kategoriach. Spróbuj tymczasowo poszerzyć promień.</div>
+  <% } else { %>
+    <div class="stack">
+      <% listings.forEach((l) => { %>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 style="margin-bottom:.25rem"><a href="/wykonawca/zlecenia/<%= l.id %>">#<%= l.id %> — <%= l.title %></a></h3>
+              <div class="row small muted">
+                <span class="badge badge-brand"><%= l.category_path %></span>
+                <span><%= l.city %></span>
+                <span class="badge"><%= l.distance_label %> od Ciebie</span>
+                <% if (l.photo_count) { %><span>· <%= l.photo_count %> zdjęć</span><% } %>
+                <% if (l.needs_measurement) { %><span class="badge badge-warn">Potrzebny pomiar</span><% } %>
+              </div>
+            </div>
+            <div class="row">
+              <% if (l.my_offer) { %>
+                <a class="btn btn-sm" href="/wykonawca/oferty/<%= l.my_offer.id %>">Moja wycena <%= l.my_offer.number %></a>
+              <% } else { %>
+                <a class="btn btn-sm btn-accent" href="/wykonawca/zlecenia/<%= l.id %>/wycena">Złóż wycenę</a>
+              <% } %>
+            </div>
+          </div>
+          <% if (l.description) { %>
+            <p class="small"><%= l.description.length > 220 ? l.description.slice(0, 220) + '…' : l.description %></p>
+          <% } %>
+          <div class="small muted">Termin klienta: <%= l.preferred_term || 'dowolny' %> · opublikowano <%= fmtDate(l.published_at) %></div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

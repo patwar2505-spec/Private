@@ -1,0 +1,42 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <h1>Zaproszenia do wyceny</h1>
+  <p class="muted small">Klient wskazał Twój profil i zaprosił Cię do wyceny konkretnego zlecenia. Decydujesz, czy złożyć ofertę.</p>
+
+  <% if (!rows.length) { %>
+    <div class="card empty"><span class="empty-icon">✉️</span>Brak zaproszeń.</div>
+  <% } else { %>
+    <div class="stack">
+      <% rows.forEach((r) => { %>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h3 style="margin-bottom:.25rem"><a href="/wykonawca/zlecenia/<%= r.listing_id %>">#<%= r.listing_id %> — <%= r.title %></a></h3>
+              <div class="row small muted">
+                <span class="badge badge-brand"><%= r.category_path %></span>
+                <span><%= r.city %></span>
+                <span class="badge <%= r.status === 'offered' ? 'badge-ok' : r.status === 'declined' ? 'badge-danger' : 'badge-warn' %>">
+                  <%= r.status === 'offered' ? 'Oferta złożona' : r.status === 'declined' ? 'Odrzucone' : 'Nowe zaproszenie' %>
+                </span>
+                <span>· <%= fmtDate(r.created_at) %></span>
+              </div>
+            </div>
+            <div class="row">
+              <% if (r.my_offer) { %>
+                <a class="btn btn-sm" href="/wykonawca/oferty/<%= r.my_offer.id %>">Moja wycena</a>
+              <% } else if (r.status !== 'declined') { %>
+                <a class="btn btn-sm btn-accent" href="/wykonawca/zlecenia/<%= r.listing_id %>/wycena">Złóż wycenę</a>
+                <form method="post" action="/wykonawca/zaproszenia/<%= r.id %>/odrzuc" style="margin:0">
+                  <button class="btn btn-sm btn-danger" type="submit">Odrzuć</button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+          <% if (r.message) { %><div class="alert alert-info small" style="margin:0">Wiadomość od klienta: <%= r.message %></div><% } %>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

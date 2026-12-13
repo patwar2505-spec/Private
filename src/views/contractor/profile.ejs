@@ -1,0 +1,128 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <div class="row-between">
+    <h1 style="margin:0">Mój profil</h1>
+    <a class="btn" href="/wykonawcy/<%= profile.user_id %>">Zobacz profil oczami klienta</a>
+  </div>
+
+  <div class="grid grid-sidebar">
+    <form class="card" method="post" action="/wykonawca/profil">
+      <h2>Dane i obszar działania</h2>
+
+      <div class="field">
+        <label>Typ wykonawcy</label>
+        <div class="check">
+          <input type="radio" id="et1" name="entity_type" value="company" <%= profile.entity_type !== 'person' ? 'checked' : '' %>>
+          <label for="et1">Firma</label>
+        </div>
+        <div class="check">
+          <input type="radio" id="et2" name="entity_type" value="person" <%= profile.entity_type === 'person' ? 'checked' : '' %>>
+          <label for="et2">Osoba prywatna</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="display_name">Nazwa firmy lub nazwa profilu</label>
+        <input id="display_name" type="text" name="display_name" value="<%= profile.display_name || '' %>" required>
+      </div>
+      <div class="field">
+        <label for="nip">NIP</label>
+        <input id="nip" type="text" name="nip" value="<%= profile.nip || '' %>">
+      </div>
+      <div class="field">
+        <label for="description">Opis</label>
+        <textarea id="description" name="description"><%= profile.description || '' %></textarea>
+      </div>
+
+      <div class="inline-fields inline-fields-2">
+        <div class="field">
+          <label for="city">Miejscowość</label>
+          <select id="city" name="city">
+            <% cities.forEach((c) => { %><option value="<%= c.name %>" <%= profile.city === c.name ? 'selected' : '' %>><%= c.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="field">
+          <label for="radius_km">Promień działania (km)</label>
+          <input id="radius_km" type="number" name="radius_km" min="1" max="500" value="<%= profile.radius_km %>">
+          <div class="field-hint">Np. 109. Odległość liczona w linii prostej.</div>
+        </div>
+      </div>
+
+      <div class="alert alert-info small">
+        Twój obszar: <strong><%= profile.city %> + <%= profile.radius_km %> km</strong>.
+        <a href="https://www.openstreetmap.org/?mlat=<%= profile.lat %>&mlon=<%= profile.lon %>#map=9/<%= profile.lat %>/<%= profile.lon %>" target="_blank" rel="noopener">Zobacz na mapie →</a>
+      </div>
+
+      <div class="check">
+        <input type="checkbox" id="alerts_on" name="alerts_on" value="1" <%= profile.alerts_on ? 'checked' : '' %>>
+        <label for="alerts_on">Chcę powiadomienia o nowych pasujących zleceniach</label>
+      </div>
+
+      <div class="field" style="margin-top:1rem">
+        <label>Specjalizacje</label>
+        <% cats.forEach((p) => { %>
+          <div style="margin-bottom:.5rem">
+            <div class="check">
+              <input type="checkbox" id="c<%= p.id %>" name="categories" value="<%= p.id %>" <%= myCats.includes(p.id) ? 'checked' : '' %>>
+              <label for="c<%= p.id %>"><strong><%= p.name %></strong></label>
+            </div>
+            <div style="padding-left:1.5rem">
+              <% p.children.forEach((ch) => { %>
+                <div class="check">
+                  <input type="checkbox" id="c<%= ch.id %>" name="categories" value="<%= ch.id %>" <%= myCats.includes(ch.id) ? 'checked' : '' %>>
+                  <label for="c<%= ch.id %>" class="small"><%= ch.name %></label>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <button class="btn btn-primary btn-lg" type="submit">Zapisz profil</button>
+    </form>
+
+    <div class="stack">
+      <div class="card">
+        <h3>Oceny</h3>
+        <% if (rating.count) { %>
+          <div class="stars" style="font-size:1.2rem">★ <%= rating.avg %> / 5</div>
+          <div class="small muted"><%= rating.count %> <%= rating.count === 1 ? 'opinia' : 'opinii' %></div>
+        <% } else { %>
+          <p class="small muted">Brak opinii. Opinię może wystawić klient, który zaakceptował Twoją ofertę.</p>
+        <% } %>
+        <% reviews.slice(0, 5).forEach((r) => { %>
+          <div style="padding:.6rem 0; border-top:1px solid var(--line-2)">
+            <span class="stars small">★ <%= r.rating %>/5</span>
+            <% if (r.comment) { %><div class="small"><%= r.comment %></div><% } %>
+            <div class="small muted offer-number"><%= r.offer_number %></div>
+          </div>
+        <% }) %>
+      </div>
+
+      <div class="card">
+        <h3>Galeria realizacji</h3>
+        <form method="post" action="/wykonawca/profil/galeria" enctype="multipart/form-data">
+          <div class="field">
+            <input type="file" name="gallery" accept="image/*" multiple required>
+          </div>
+          <div class="field">
+            <input type="text" name="caption" placeholder="Opis (opcjonalnie)">
+          </div>
+          <button class="btn btn-sm btn-primary" type="submit">Dodaj zdjęcia</button>
+        </form>
+        <div class="thumbs" style="margin-top:1rem">
+          <% gallery.forEach((g) => { %>
+            <div style="text-align:center">
+              <img class="thumb" src="/zdjecie/<%= g.id %>" alt="Realizacja" loading="lazy">
+              <form method="post" action="/wykonawca/profil/galeria/<%= g.id %>/usun" style="margin-top:.2rem">
+                <button class="btn btn-sm btn-danger" type="submit">Usuń</button>
+              </form>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

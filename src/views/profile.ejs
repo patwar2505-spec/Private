@@ -1,0 +1,107 @@
+<%- include('partials/header') %>
+<div class="wrap stack">
+  <%- include('partials/flash') %>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h1 style="margin-bottom:.25rem"><%= profile.display_name || owner.full_name %></h1>
+        <div class="row small">
+          <span class="badge <%= profile.entity_type === 'person' ? '' : 'badge-brand' %>">
+            <%= profile.entity_type === 'person' ? 'Osoba prywatna' : 'Firma' %>
+          </span>
+          <span class="badge"><%= roleLabel(owner.role) %></span>
+          <span class="muted"><%= profile.city %> · zasięg <%= profile.radius_km %> km</span>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <% if (rating.count) { %>
+          <div class="stars" style="font-size:1.1rem">★ <%= rating.avg %> / 5</div>
+          <div class="small muted"><%= rating.count %> <%= rating.count === 1 ? 'opinia' : 'opinii' %></div>
+        <% } else { %><span class="small muted">Brak opinii</span><% } %>
+      </div>
+    </div>
+
+    <% if (profile.description) { %><p><%= profile.description %></p><% } %>
+
+    <% if (specializations.length) { %>
+      <div class="row small" style="margin-top:.5rem">
+        <% specializations.forEach((s) => { %><span class="badge"><%= s.name %></span><% }) %>
+      </div>
+    <% } %>
+
+    <% if (contactVisible) { %>
+      <dl class="kv" style="margin-top:1rem">
+        <dt>Telefon</dt><dd><%= owner.phone || '—' %></dd>
+        <dt>E-mail</dt><dd><%= owner.email %></dd>
+        <% if (profile.nip) { %><dt>NIP</dt><dd><%= profile.nip %></dd><% } %>
+      </dl>
+    <% } else { %>
+      <div class="alert alert-info small" style="margin-top:1rem">
+        Telefon i e-mail zobaczysz po zaakceptowaniu oferty tego wykonawcy.
+      </div>
+    <% } %>
+
+    <% if (user && user.role === 'client') { %>
+      <% if (myListings.length) { %>
+        <form method="post" action="/klient/zaproszenia" class="card card-tight" style="margin-top:1rem; background:var(--brand-soft); border-color:#cfe2ee">
+          <input type="hidden" name="contractor_id" value="<%= profile.user_id %>">
+          <input type="hidden" name="back" value="/wykonawcy/<%= profile.user_id %>">
+          <label for="listing_id">Zaproś do wyceny — wskaż swoje zlecenie</label>
+          <select id="listing_id" name="listing_id" required>
+            <% myListings.forEach((l) => { %>
+              <option value="<%= l.id %>" <%= l.invited ? 'disabled' : '' %>>
+                #<%= l.id %> — <%= l.title %><%= l.invited ? ' (już zaproszony)' : '' %>
+              </option>
+            <% }) %>
+          </select>
+          <div class="field" style="margin:.6rem 0">
+            <label for="message">Wiadomość (opcjonalnie)</label>
+            <input id="message" type="text" name="message" placeholder="np. proszę o wycenę z rusztowaniem">
+          </div>
+          <button class="btn btn-primary" type="submit">Zaproś do wyceny</button>
+          <div class="field-hint">Zaproszenie działa równolegle z otwartym ogłoszeniem — inni wykonawcy nadal mogą składać oferty.</div>
+        </form>
+      <% } else { %>
+        <div class="alert alert-info small" style="margin-top:1rem">
+          Aby zaprosić tego wykonawcę do wyceny, <a href="/klient/nowe">dodaj najpierw zlecenie</a>.
+        </div>
+      <% } %>
+    <% } %>
+  </div>
+
+  <% if (gallery.length) { %>
+    <div class="card">
+      <h2>Realizacje</h2>
+      <div class="thumbs">
+        <% gallery.forEach((g) => { %>
+          <a href="/zdjecie/<%= g.id %>" target="_blank" rel="noopener">
+            <img class="thumb" src="/zdjecie/<%= g.id %>" alt="<%= g.caption || 'Realizacja' %>" loading="lazy">
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
+  <div class="card">
+    <h2>Opinie</h2>
+    <% if (!reviews.length) { %>
+      <p class="muted small">Jeszcze brak opinii. Opinię może dodać tylko klient, który zaakceptował ofertę tego wykonawcy.</p>
+    <% } else { %>
+      <% reviews.forEach((r) => { %>
+        <div style="padding:.75rem 0; border-bottom:1px solid var(--line-2)">
+          <div class="row-between">
+            <div class="row">
+              <span class="stars">★ <%= r.rating %>/5</span>
+              <span class="badge badge-ok">Klient zaakceptował ofertę</span>
+            </div>
+            <span class="small muted"><%= fmtDate(r.created_at) %></span>
+          </div>
+          <% if (r.comment) { %><p class="small" style="margin:.4rem 0 0"><%= r.comment %></p><% } %>
+          <div class="small muted">Oferta <span class="offer-number"><%= r.offer_number %></span></div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+<%- include('partials/footer') %>

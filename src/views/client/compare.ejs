@@ -1,0 +1,155 @@
+<%- include('../partials/header') %>
+<%
+  const VL = { labor_materials: 'Robocizna z materiałami', labor_only: 'Sama robocizna', material_supply: 'Materiały z dostawą' };
+  const sumItems = (items, group) => items.filter((i) => i.item_group === group).reduce((a, i) => a + (i.total || 0), 0);
+%>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <div class="row small muted"><a href="/klient/zlecenia/<%= listing.id %>">← Wróć do zlecenia</a></div>
+
+  <div class="row-between">
+    <div>
+      <h1 style="margin:0">Porównanie ofert</h1>
+      <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= listing.city %></div>
+    </div>
+    <div class="tabs" style="border:0; margin:0">
+      <a href="/klient/zlecenia/<%= listing.id %>/porownanie?rodzaj=work" class="<%= kind === 'work' ? 'active' : '' %>">Wyceny prac</a>
+      <a href="/klient/zlecenia/<%= listing.id %>/porownanie?rodzaj=material" class="<%= kind === 'material' ? 'active' : '' %>">Wyceny materiałów</a>
+    </div>
+  </div>
+
+  <% if (!offers.length) { %>
+    <div class="card empty"><span class="empty-icon">📭</span>Brak ofert w tej kategorii.</div>
+  <% } else { %>
+    <div class="panel">
+      <div class="table-scroll">
+        <table class="data">
+          <thead>
+            <tr>
+              <th class="compare-head">Kryterium</th>
+              <% offers.forEach((o) => { %>
+                <th>
+                  <%= o.offerer_label %>
+                  <div class="small muted offer-number"><%= o.number %></div>
+                </th>
+              <% }) %>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="compare-head">Cena brutto</td>
+              <% offers.forEach((o) => { %>
+                <td>
+                  <% o.variants.forEach((v) => { %>
+                    <div class="price-sm">
+                      <%= v.is_range && v.price_max ? fmtPrice(v.price_min) + ' – ' + fmtPrice(v.price_max) : fmtPrice(v.price_min) %>
+                    </div>
+                    <div class="small muted"><%= VL[v.variant] || v.variant %></div>
+                  <% }) %>
+                </td>
+              <% }) %>
+            </tr>
+            <tr>
+              <td class="compare-head">Typ oferenta</td>
+              <% offers.forEach((o) => { %>
+                <td><%= o.offerer_entity_type === 'person' ? 'Osoba prywatna' : o.offerer_entity_type === 'company' ? 'Firma' : '—' %></td>
+              <% }) %>
+            </tr>
+            <tr>
+              <td class="compare-head">Rodzaj wyceny</td>
+              <% offers.forEach((o) => { %><td><span class="badge <%= o.estimate_type === 'koncowa' ? 'badge-brand' : 'badge-accent' %>"><%= o.estimate_type %></span></td><% }) %>
+            </tr>
+            <tr>
+              <td class="compare-head">Termin</td>
+              <% offers.forEach((o) => { %><td><%= o.term || '—' %></td><% }) %>
+            </tr>
+            <tr>
+              <td class="compare-head">Ważność</td>
+              <% offers.forEach((o) => { %><td><%= o.valid_until || '—' %></td><% }) %>
+            </tr>
+            <% if (kind === 'material') { %>
+              <tr>
+                <td class="compare-head">Dostawa</td>
+                <% offers.forEach((o) => { %><td><%= fmtPrice(o.delivery_cost) %><div class="small muted"><%= o.delivery_term || '' %></div></td><% }) %>
+              </tr>
+              <tr>
+                <td class="compare-head">Dostępność</td>
+                <% offers.forEach((o) => { %><td class="small"><%= o.availability || '—' %></td><% }) %>
+              </tr>
+            <% } else { %>
+              <tr>
+                <td class="compare-head">Materiały w rozpisce</td>
+                <% offers.forEach((o) => { %>
+                  <td><%= sumItems(o.items, 'material') > 0 ? fmtPrice(sumItems(o.items, 'material')) : '—' %></td>
+                <% }) %>
+              </tr>
+              <tr>
+                <td class="compare-head">Robocizna w rozpisce</td>
+                <% offers.forEach((o) => { %>
+                  <td><%= sumItems(o.items, 'labor') > 0 ? fmtPrice(sumItems(o.items, 'labor')) : '—' %></td>
+                <% }) %>
+              </tr>
+              <tr>
+                <td class="compare-head">Koszty dodatkowe</td>
+                <% offers.forEach((o) => { %><td class="small"><%= o.extra_costs || '—' %></td><% }) %>
+              </tr>
+            <% } %>
+            <tr>
+              <td class="compare-head">Opinie</td>
+              <% offers.forEach((o) => { %>
+                <td><% if (o.rating.count) { %><span class="stars">★ <%= o.rating.avg %></span> <span class="small muted">(<%= o.rating.count %>)</span><% } else { %><span class="small muted">brak</span><% } %></td>
+              <% }) %>
+            </tr>
+            <tr>
+              <td class="compare-head">Realizacje</td>
+              <% offers.forEach((o) => { %>
+                <td>
+                  <% if (o.photos.length) { %>
+                    <div class="thumbs">
+                      <% o.photos.slice(0, 3).forEach((p) => { %>
+                        <a href="/zdjecie/<%= p.id %>" target="_blank" rel="noopener"><img class="thumb" style="width:56px;height:56px" src="/zdjecie/<%= p.id %>" alt="Realizacja" loading="lazy"></a>
+                      <% }) %>
+                    </div>
+                  <% } else { %><span class="small muted">—</span><% } %>
+                </td>
+              <% }) %>
+            </tr>
+            <tr>
+              <td class="compare-head">Rozpiska</td>
+              <% offers.forEach((o) => { %><td><a class="btn btn-sm" href="/klient/oferty/<%= o.id %>">Otwórz szczegóły</a></td><% }) %>
+            </tr>
+            <tr>
+              <td class="compare-head">Decyzja</td>
+              <% offers.forEach((o) => { %>
+                <td>
+                  <% if (o.status === 'pending') { %>
+                    <form method="post" action="/klient/oferty/<%= o.id %>/akceptuj" style="margin:0 0 .4rem">
+                      <button class="btn btn-sm btn-ok btn-block" type="submit">Akceptuję</button>
+                    </form>
+                    <form method="post" action="/klient/oferty/<%= o.id %>/odrzuc" style="margin:0">
+                      <select name="reason" class="small" style="margin-bottom:.3rem">
+                        <% rejectReasons.forEach((r) => { %><option value="<%= r %>"><%= r %></option><% }) %>
+                      </select>
+                      <button class="btn btn-sm btn-danger btn-block" type="submit">Odrzuć</button>
+                    </form>
+                  <% } else if (o.status === 'accepted') { %>
+                    <span class="badge badge-ok">Zaakceptowana</span>
+                  <% } else { %>
+                    <span class="badge badge-danger">Odrzucona</span>
+                    <div class="small muted"><%= o.reject_reason || '' %></div>
+                  <% } %>
+                </td>
+              <% }) %>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alert alert-info small">
+      Jeśli masz osobną wycenę z hurtowni, porównaj sumę robocizny, materiałów i dostawy z ofertą wykonawcy na całość.
+      Wybór wykonawcy i wybór hurtowni są od siebie niezależne.
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

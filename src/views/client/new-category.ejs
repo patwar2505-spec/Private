@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <h1>Dodaj zlecenie</h1>
+  <p class="muted">Wybierz zakres prac. Formularz dopasuje pytania do kategorii — przy ogrodzeniu zapyta o metry bieżące, przy kostce o m², przy elektryce pozwoli dołączyć rzut.</p>
+
+  <div class="grid grid-2">
+    <% cats.forEach((c) => { %>
+      <div class="card">
+        <h3><%= c.name %></h3>
+        <div class="stack" style="margin-top:.5rem">
+          <% c.children.forEach((ch) => { %>
+            <a class="btn btn-sm btn-block" style="justify-content:flex-start" href="/klient/nowe?kategoria=<%= ch.id %>"><%= ch.name %> →</a>
+          <% }) %>
+          <a class="btn btn-sm btn-block btn-primary" href="/klient/nowe?kategoria=<%= c.id %>">Całość: <%= c.name %> →</a>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="alert alert-info small">
+    Zlecenie może dotyczyć pojedynczej usługi, etapu budowy albo całej inwestycji.
+    Przy drobnych pracach oferty mogą składać także osoby prywatne — zobaczysz oznaczenie „Firma” lub „Osoba prywatna”.
+  </div>
+</div>
+<%- include('../partials/footer') %>

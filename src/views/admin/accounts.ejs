@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <h1>Konta</h1>
+  <div class="panel table-scroll">
+    <table class="data">
+      <thead><tr><th>#</th><th>Rola</th><th>E-mail</th><th>Nazwa</th><th>Obszar</th><th>Zlecenia</th><th>Oferty</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <% rows.forEach((u) => { %>
+          <tr>
+            <td><%= u.id %></td>
+            <td><span class="badge"><%= roleLabel(u.role) %></span></td>
+            <td class="small"><%= u.email %></td>
+            <td><%= u.display_name || u.full_name %></td>
+            <td class="small muted"><%= u.city ? u.city + ' + ' + u.radius_km + ' km' : '—' %></td>
+            <td class="num"><%= u.listings %></td>
+            <td class="num"><%= u.offers %></td>
+            <td>
+              <% if (u.deleted_at) { %><span class="badge badge-danger">Usunięte</span>
+              <% } else if (u.is_blocked) { %><span class="badge badge-warn">Zablokowane</span>
+              <% } else { %><span class="badge badge-ok">Aktywne</span><% } %>
+            </td>
+            <td>
+              <% if (u.role !== 'admin' && !u.deleted_at) { %>
+                <form method="post" action="/admin/konta/<%= u.id %>" class="row" style="margin:0">
+                  <button class="btn btn-sm" type="submit" name="action" value="block"><%= u.is_blocked ? 'Odblokuj' : 'Zablokuj' %></button>
+                  <button class="btn btn-sm btn-danger" type="submit" name="action" value="delete"
+                          onclick="return confirm('Usunąć konto? Dane logowania zostaną zanonimizowane, historia wycen zostaje.')">Usuń</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted">Usunięcie konta anonimizuje dane logowania i wygasza sesje. Historia zaakceptowanych wycen zostaje dostępna drugiej stronie transakcji.</p>
+</div>
+<%- include('../partials/footer') %>

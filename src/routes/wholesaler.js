@@ -1,0 +1,218 @@
+'use strict';
+const express = require('express');
+const db = require('../lib/db');
+const { requireRole } = require('../lib/auth');
+const access = require('../lib/access');
+const notify = require('../lib/notify');
+const repo = require('../lib/repo');
+const { formatArea } = require('../lib/geo');
+
+const router = express.Router();
+router.use(requireRole('wholesaler'));
+
+function visibleRequestOr403(req, res) {
+  const listing = repo.getListing(req.params.id);
+  if (!listing) {
+    res.status(404).render('error', { title: 'Nie znaleziono', code: 404, message: 'Takie zapytanie nie istnieje.' });
+    return null;
+  }
+  if (!access.canViewListing(req.user, listing)) {
+    res.status(403).render('error', {
+      title: 'Brak dostępu', code: 403,
+      message: 'To zapytanie jest poza Twoim obszarem dostaw albo nie dotyczy materiałów.',
+    });
+    return null;
+  }
+  return listing;
+}
+
+// ---------- Zapytania materiałowe w obszarze dostaw (pkt 5, 8) ----------
+router.get('/', (req, res) => {
+  const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(req.user.id);
+  const tempRadius = req.query.promien || null;
+  const listings = repo.matchingListings(req.user, { tempRadius, kind: 'material' });
+
+  res.render('wholesaler/dashboard', {
+    title: 'Zapytania materiałowe',
+    profile,
+    area: profile ? formatArea(profile.city, profile.radius_km) : null,
+    listings, tempRadius,
+  });
+});
+
+router.get('/zapytania/:id', (req, res) => {
+  const listing = visibleRequestOr403(req, res);
+  if (!listing) return;
+  res.render('wholesaler/request', {
+    title: 'Zapytanie materiałowe',
+    listing: repo.listingWithDetails(listing.id),
+    myOffer: db.prepare("SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ? AND offer_kind='material' ORDER BY version DESC").get(listing.id, req.user.id) || null,
+    competitorCount: db.prepare("SELECT COUNT(*) c FROM offers WHERE listing_id = ? AND offer_kind='material' AND status='pending'").get(listing.id).c,
+  });
+});
+
+// ---------- Wycena materiałów (pkt 8) ----------
+router.get('/zapytania/:id/wycena', (req, res) => {
+  const listing = visibleRequestOr403(req, res);
+  if (!listing) return;
+  const existing = db.prepare("SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ? AND status IN ('pending','accepted')").get(listing.id, req.user.id);
+  if (existing && req.query.aktualizacja !== '1') {
+    return res.redirect(`/hurtownia/oferty/${existing.id}?ok=` + encodeURIComponent('Masz już wycenę do tego zapytania.'));
+  }
+  res.render('wholesaler/offer-form', {
+    title: 'Wycena materiałów',
+    listing: repo.listingWithDetails(listing.id),
+    parentOffer: req.query.aktualizacja === '1' && existing ? existing : null,
+    error: null,
+  });
+});
+
+router.post('/zapytania/:id/wycena', (req, res) => {
+  const listing = visibleRequestOr403(req, res);
+  if (!listing) return;
+
+  const names = [].concat(req.body.item_name || []).filter((n) => String(n || '').trim());
+  if (!names.length) {
+    return res.status(400).render('wholesaler/offer-form', {
+      title: 'Wycena materiałów', listing: repo.listingWithDetails(listing.id), parentOffer: null,
+      error: 'Dodaj co najmniej jedną pozycję materiałową.',
+    });
+  }
+
+  const parentId = req.body.parent_offer_id ? Number(req.body.parent_offer_id) : null;
+  const parent = parentId ? db.prepare('SELECT * FROM offers WHERE id = ? AND offerer_id = ?').get(parentId, req.user.id) : null;
+  const number = parent ? `${parent.number.split('-')[0]}-w${(parent.version || 1) + 1}` : repo.nextOfferNumber('material');
+
+  const items = [];
+  [].concat(req.body.item_name || []).forEach((name, i) => {
+    if (!String(name || '').trim()) return;
+    const pick = (k) => { const a = [].concat(req.body[k] || []); const v = a[i]; return v === undefined || v === '' ? null : v; };
+    const qty = pick('item_qty') === null ? null : Number(pick('item_qty'));
+    const unitPrice = pick('item_price') === null ? null : Number(pick('item_price'));
+    items.push({
+      item_group: 'material', name: String(name).trim(), params: pick('item_params'),
+      qty, unit: pick('item_unit'), waste_pct: null, qty_to_buy: null,
+      unit_price: unitPrice,
+      total: qty !== null && unitPrice !== null ? Math.round(qty * unitPrice * 100) / 100 : null,
+      assumptions: pick('item_assumptions'), availability: pick('item_availability'),
+      substitute: pick('item_substitute'), tbd_after_measurement: 0, sort: i,
+    });
+  });
+
+  const sum = items.reduce((a, it) => a + (it.total || 0), 0);
+  const deliveryCost = req.body.delivery_cost ? Number(req.body.delivery_cost) : null;
+
+  const offerId = db.transaction(() => {
+    if (parent) db.prepare("UPDATE offers SET status='superseded' WHERE id = ?").run(parent.id);
+    const info = db
+      .prepare(
+        `INSERT INTO offers
+           (number, listing_id, offerer_id, offer_kind, estimate_type, term, valid_until, scope,
+            delivery_cost, delivery_term, availability, status, version, parent_offer_id)
+         VALUES (?, ?, ?, 'material', ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
+      )
+      .run(
+        number, listing.id, req.user.id,
+        req.body.estimate_type === 'koncowa' ? 'koncowa' : 'orientacyjna',
+        (req.body.term || '').trim() || null,
+        (req.body.valid_until || '').trim() || null,
+        (req.body.scope || '').trim() || null,
+        deliveryCost, (req.body.delivery_term || '').trim() || null,
+        (req.body.availability || '').trim() || null,
+        parent ? (parent.version || 1) + 1 : 1, parent ? parent.id : null
+      );
+    const id = info.lastInsertRowid;
+
+    db.prepare('INSERT INTO offer_variants (offer_id, variant, price_min, is_range, scope) VALUES (?, ?, ?, 0, ?)')
+      .run(id, 'material_supply', Math.round((sum + (deliveryCost || 0)) * 100) / 100, 'Materiały z dostawą');
+
+    const insItem = db.prepare(
+      `INSERT INTO offer_items (offer_id, item_group, name, params, qty, unit, waste_pct, qty_to_buy,
+         unit_price, total, assumptions, availability, substitute, tbd_after_measurement, sort)
+       VALUES (@offer_id, @item_group, @name, @params, @qty, @unit, @waste_pct, @qty_to_buy,
+         @unit_price, @total, @assumptions, @availability, @substitute, @tbd_after_measurement, @sort)`
+    );
+    items.forEach((it) => insItem.run({ ...it, offer_id: id }));
+    return id;
+  })();
+
+  notify.notify(
+    listing.client_id, 'new_material_offer', 'Nowa wycena materiałów',
+    `${listing.title} — oferta ${number}`, `/klient/oferty/${offerId}`
+  );
+  res.redirect(`/hurtownia/oferty/${offerId}?ok=` + encodeURIComponent('Wycena materiałów wysłana do klienta.'));
+});
+
+router.get('/wyceny', (req, res) => {
+  const rows = db
+    .prepare(
+      `SELECT o.*, l.title AS listing_title, l.city FROM offers o
+       JOIN listings l ON l.id = o.listing_id
+       WHERE o.offerer_id = ? ORDER BY o.created_at DESC`
+    )
+    .all(req.user.id);
+  res.render('wholesaler/offers', { title: 'Moje wyceny', rows });
+});
+
+router.get('/oferty/:id', (req, res) => {
+  const offer = db.prepare('SELECT * FROM offers WHERE id = ?').get(req.params.id);
+  if (!offer) return res.status(404).render('error', { title: 'Nie znaleziono', code: 404, message: 'Taka oferta nie istnieje.' });
+  if (!access.canViewOffer(req.user, offer)) {
+    return res.status(403).render('error', { title: 'Brak dostępu', code: 403, message: 'To cudza wycena.' });
+  }
+  const listing = repo.listingWithDetails(offer.listing_id);
+  const contactVisible = access.canSeeContact(req.user, offer);
+  res.render('offer-detail', {
+    title: `Oferta ${offer.number}`,
+    offer: { ...offer, offerer_label: 'Twoja wycena', offerer_id_visible: true, contact_visible: contactVisible },
+    listing,
+    variants: repo.offerVariants(offer.id),
+    items: repo.offerItems(offer.id),
+    photos: [],
+    rating: repo.ratingFor(req.user.id),
+    versions: db.prepare('SELECT * FROM offers WHERE parent_offer_id = ? OR id = ? ORDER BY version').all(offer.parent_offer_id || offer.id, offer.parent_offer_id || offer.id),
+    canReview: false,
+    review: db.prepare('SELECT * FROM reviews WHERE offer_id = ?').get(offer.id) || null,
+    rejectReasons: [],
+    viewerIsClient: false,
+    clientContact: contactVisible ? db.prepare('SELECT * FROM users WHERE id = ?').get(listing.client_id) : null,
+  });
+});
+
+// ---------- Ustawienia dostaw (pkt 5, 11) ----------
+router.get('/profil', (req, res) => {
+  res.render('wholesaler/profile', {
+    title: 'Ustawienia hurtowni',
+    profile: repo.profileOf(req.user.id),
+    cities: db.prepare('SELECT * FROM cities ORDER BY name').all(),
+    cats: repo.categoryTree('material'),
+    myCats: repo.profileCategoryIds(req.user.id),
+    rating: repo.ratingFor(req.user.id),
+    reviews: repo.reviewsFor(req.user.id),
+  });
+});
+
+router.post('/profil', (req, res) => {
+  const city = db.prepare('SELECT * FROM cities WHERE name = ?').get(req.body.city);
+  const radius = Math.max(1, Math.min(500, parseInt(req.body.radius_km, 10) || 30));
+  db.prepare(
+    `UPDATE profiles SET display_name = ?, nip = ?, description = ?,
+       city = COALESCE(?, city), lat = COALESCE(?, lat), lon = COALESCE(?, lon),
+       radius_km = ?, alerts_on = ?, updated_at = datetime('now') WHERE user_id = ?`
+  ).run(
+    (req.body.display_name || '').trim() || 'Hurtownia',
+    (req.body.nip || '').trim() || null,
+    (req.body.description || '').trim() || null,
+    city ? city.name : null, city ? city.lat : null, city ? city.lon : null,
+    radius, req.body.alerts_on ? 1 : 0, req.user.id
+  );
+  const cats = [].concat(req.body.categories || []).map(Number).filter(Boolean);
+  db.transaction(() => {
+    db.prepare('DELETE FROM profile_categories WHERE user_id = ?').run(req.user.id);
+    const ins = db.prepare('INSERT OR IGNORE INTO profile_categories (user_id, category_id) VALUES (?, ?)');
+    cats.forEach((c) => ins.run(req.user.id, c));
+  })();
+  res.redirect('/hurtownia/profil?ok=' + encodeURIComponent('Ustawienia dostaw zapisane.'));
+});
+
+module.exports = router;
