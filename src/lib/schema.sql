@@ -220,6 +220,17 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Podpowiedzi dla klienta przy wystawianiu zlecenia w danej kategorii.
+-- Kategoria bez wlasnych podpowiedzi dziedziczy je po kategorii nadrzednej.
+CREATE TABLE IF NOT EXISTS category_tips (
+  id          INTEGER PRIMARY KEY,
+  category_id INTEGER NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+  tip_type    TEXT NOT NULL CHECK (tip_type IN ('measure','photo','question','warning','template')),
+  text        TEXT NOT NULL,
+  sort        INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_tips_category ON category_tips(category_id, tip_type);
+
 -- Slownik miejscowosci do liczenia promienia w linii prostej (pkt 5)
 CREATE TABLE IF NOT EXISTS cities (
   id          INTEGER PRIMARY KEY,

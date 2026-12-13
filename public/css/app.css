@@ -240,3 +240,40 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .notif.unread { background: #fbfdff; margin: 0 -1.15rem; padding: .85rem 1.15rem; border-left: 3px solid var(--brand); }
 .notif-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); margin-top: .5rem; }
 .compare-head { position: sticky; left: 0; background: #fbfcfd; font-weight: 600; }
+
+/* ---------- Podpowiedzi przy wystawianiu zlecenia ---------- */
+.meter { height: 7px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.meter-fill { height: 100%; width: 0; border-radius: 4px; transition: width .25s ease, background .25s ease; background: var(--ink-3); }
+.meter-low  { background: var(--accent); }
+.meter-mid  { background: #b45309; }
+.meter-good { background: var(--ok); }
+.tip-card { border-left: 3px solid var(--line); }
+.tip-measure  { border-left-color: var(--brand); }
+.tip-question { border-left-color: var(--ok); }
+.tip-warning  { border-left-color: var(--accent); }
+.tip-head { font-size: .95rem; margin-bottom: .5rem; }
+.tip-list { margin: 0 0 .6rem; padding-left: 1.15rem; font-size: .89rem; line-height: 1.5; }
+.tip-list li { margin-bottom: .3rem; }
+.tip-template {
+  font-family: var(--mono); font-size: .76rem; line-height: 1.45; white-space: pre-wrap;
+  background: var(--line-2); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  padding: .6rem; margin: 0 0 .6rem; max-height: 230px; overflow-y: auto; color: var(--ink-2);
+}
+@media (max-width: 899px) { aside[style*="sticky"] { position: static !important; } }
+
+/* ---------- Wydruk oferty ---------- */
+.print-only { display: none; }
+@media print {
+  .topbar, .footer, .no-print, form, .btn { display: none !important; }
+  .print-only { display: block; }
+  .print-header { margin-bottom: 1rem; padding-bottom: .5rem; border-bottom: 2px solid #000; font-size: .9rem; }
+  body { background: #fff; font-size: 11pt; }
+  .page { padding: 0; }
+  .wrap { max-width: none; padding: 0; }
+  .card, .panel { box-shadow: none; border: 1px solid #999; break-inside: avoid; margin-bottom: .6rem; }
+  .panel-head { background: #eee !important; }
+  table.data { font-size: 9.5pt; }
+  table.data th { background: #eee !important; }
+  a { text-decoration: none; color: #000; }
+  .badge { border: 1px solid #666; }
+}

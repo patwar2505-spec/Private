@@ -84,5 +84,23 @@ Legenda: **[G]** gotowe i przetestowane · **[C]** częściowo, działa w podsta
 - **[C]** Opisane w `02-wdrozenie-i-koszty.md` i `03-bezpieczenstwo-i-dane.md`; uruchomienie środowiska testowego i produkcyjnego to Etap 3.
 - **[G]** Miejsce na regulamin i politykę prywatności w serwisie (szkielety do uzupełnienia treścią prawną).
 
+## Poza specyfikacją — ułatwienia dodane przy okazji
+
+Rzeczy, o które nie prosiłeś wprost, ale które wychodzą z problemu opisanego w punkcie 4
+(„klient nie wie, co podać"):
+
+- **[G]** Podpowiedzi zależne od kategorii: co zmierzyć, jakie zdjęcia zrobić, o co zapytają wykonawcy,
+  na co uważać przy ofertach. 266 wpisów w bazie, edytowalne z panelu administratora, z dziedziczeniem
+  po kategorii nadrzędnej.
+- **[G]** Wzór opisu dla kategorii, wstawiany do formularza jednym kliknięciem.
+- **[G]** Miernik kompletności ogłoszenia z informacją, czego brakuje.
+- **[G]** Wyliczenia pomocnicze w formularzu: powierzchnia robót, zapas materiału, liczba przęseł.
+- **[G]** Podgląd zasięgu przed publikacją: ilu wykonawców i hurtowni dostanie powiadomienie.
+- **[G]** Oznaczenie najtańszej oferty w obrębie wariantu i różnica procentowa w porównaniu.
+- **[G]** Wydruk oferty do PDF przez okno drukowania przeglądarki (pełny eksport PDF pozostaje
+  w pozycjach do odrębnej wyceny).
+- **[G]** Scenariusz pokazowy (`npm run demo`) — gotowe zlecenie z dwiema wycenami prac i wyceną
+  materiałów, do pokazania platformy bez ręcznego klikania.
+
 ## 13–14. Etapy i warunki odbioru
-- **[G]** Wszystkie siedem scenariuszy odbioru przechodzi w testach automatycznych (`npm test`, 51/51).
+- **[G]** Wszystkie siedem scenariuszy odbioru przechodzi w testach automatycznych (`npm test`, 68/68).

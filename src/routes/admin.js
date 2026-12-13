@@ -63,6 +63,54 @@ router.post('/kategorie/:id', (req, res) => {
   res.redirect('/admin/kategorie?ok=' + encodeURIComponent('Zapisano.'));
 });
 
+// ---------- Podpowiedzi dla klientów przy wystawianiu zlecenia ----------
+const TIP_TYPES = {
+  measure: 'Zmierz i podaj',
+  photo: 'Zrób zdjęcia',
+  question: 'Wykonawcy zapytają o to',
+  warning: 'Na co uważać przy ofertach',
+  template: 'Wzór opisu',
+};
+
+router.get('/podpowiedzi', (req, res) => {
+  const categoryId = req.query.kategoria ? Number(req.query.kategoria) : null;
+  const category = categoryId ? db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId) : null;
+  res.render('admin/tips', {
+    title: 'Podpowiedzi dla klientów',
+    tree: repo.categoryTree('work'),
+    category,
+    tipTypes: TIP_TYPES,
+    own: category
+      ? db.prepare('SELECT * FROM category_tips WHERE category_id = ? ORDER BY tip_type, sort, id').all(category.id)
+      : [],
+    effective: category ? repo.tipsFor(category.id) : null,
+    counts: db
+      .prepare('SELECT category_id, COUNT(*) c FROM category_tips GROUP BY category_id')
+      .all()
+      .reduce((acc, r) => { acc[r.category_id] = r.c; return acc; }, {}),
+  });
+});
+
+router.post('/podpowiedzi', (req, res) => {
+  const category = db.prepare('SELECT * FROM categories WHERE id = ?').get(req.body.category_id);
+  const text = (req.body.text || '').trim();
+  if (!category || !TIP_TYPES[req.body.tip_type] || text.length < 3) {
+    return res.redirect('/admin/podpowiedzi?err=' + encodeURIComponent('Wybierz kategorię, rodzaj i wpisz treść.'));
+  }
+  const next = db
+    .prepare('SELECT COALESCE(MAX(sort), -1) + 1 AS s FROM category_tips WHERE category_id = ? AND tip_type = ?')
+    .get(category.id, req.body.tip_type).s;
+  db.prepare('INSERT INTO category_tips (category_id, tip_type, text, sort) VALUES (?, ?, ?, ?)')
+    .run(category.id, req.body.tip_type, text, next);
+  res.redirect(`/admin/podpowiedzi?kategoria=${category.id}&ok=` + encodeURIComponent('Podpowiedź dodana.'));
+});
+
+router.post('/podpowiedzi/:id/usun', (req, res) => {
+  const tip = db.prepare('SELECT * FROM category_tips WHERE id = ?').get(req.params.id);
+  if (tip) db.prepare('DELETE FROM category_tips WHERE id = ?').run(tip.id);
+  res.redirect(`/admin/podpowiedzi?kategoria=${tip ? tip.category_id : ''}&ok=` + encodeURIComponent('Usunięto.'));
+});
+
 // ---------- Konta ----------
 router.get('/konta', (req, res) => {
   const rows = db

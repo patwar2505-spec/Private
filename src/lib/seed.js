@@ -1,6 +1,7 @@
 'use strict';
 const db = require('./db');
 const { hashPassword } = require('./auth');
+const TIPS = require('./tips-data');
 
 // ---------- Miejscowości (promień w linii prostej, pkt 5) ----------
 const CITIES = [
@@ -217,6 +218,22 @@ function seed() {
   });
   tx2();
 
+  // ---------- Podpowiedzi dla klienta przy wystawianiu zlecenia ----------
+  const insTip = db.prepare('INSERT INTO category_tips (category_id, tip_type, text, sort) VALUES (?, ?, ?, ?)');
+  const tx2b = db.transaction(() => {
+    for (const [slug, tips] of Object.entries(TIPS)) {
+      const cat = getCat.get(slug);
+      if (!cat) continue;
+      const has = db.prepare('SELECT COUNT(*) c FROM category_tips WHERE category_id = ?').get(cat.id).c;
+      if (has > 0) continue;
+      for (const type of ['measure', 'photo', 'question', 'warning']) {
+        (tips[type] || []).forEach((text, i) => insTip.run(cat.id, type, text, i));
+      }
+      if (tips.template) insTip.run(cat.id, 'template', tips.template, 0);
+    }
+  });
+  tx2b();
+
   // ---------- Konta demo ----------
   const city = (n) => db.prepare('SELECT * FROM cities WHERE name = ?').get(n);
   const insUser = db.prepare(
@@ -292,6 +309,7 @@ function seed() {
   console.log('  miejscowości:', db.prepare('SELECT COUNT(*) c FROM cities').get().c);
   console.log('  kategorie:   ', db.prepare('SELECT COUNT(*) c FROM categories').get().c);
   console.log('  pola formularzy:', db.prepare('SELECT COUNT(*) c FROM category_fields').get().c);
+  console.log('  podpowiedzi:  ', db.prepare('SELECT COUNT(*) c FROM category_tips').get().c);
   console.log('  konta:       ', db.prepare('SELECT COUNT(*) c FROM users').get().c);
 }
 

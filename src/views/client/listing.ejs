@@ -204,6 +204,17 @@
     </div>
   </div>
 
+  <!-- Podpowiedzi przy ocenie ofert -->
+  <% if (tips && tips.warning.length) { %>
+    <div class="card tip-card tip-warning">
+      <h3 class="tip-head">⚠️ Zanim wybierzesz — na co patrzeć przy ofertach</h3>
+      <ul class="tip-list">
+        <% tips.warning.forEach((t) => { %><li><%= t %></li><% }) %>
+      </ul>
+      <div class="small muted">Podpowiedzi dla kategorii <%= tips.source %>.</div>
+    </div>
+  <% } %>
+
   <!-- Zaproszenia -->
   <% if (invitations.length) { %>
     <div class="panel">

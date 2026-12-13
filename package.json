@@ -9,8 +9,9 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "seed": "node src/lib/seed.js",
-    "reset": "rm -f data/app.db && node src/lib/seed.js",
-    "test": "node tests/e2e.js"
+    "reset": "rm -f data/app.db data/app.db-wal data/app.db-shm && node src/lib/seed.js && node src/lib/seed-demo.js",
+    "test": "node tests/e2e.js",
+    "demo": "node src/lib/seed-demo.js"
   },
   "engines": {
     "node": ">=20"

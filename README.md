@@ -11,11 +11,12 @@ To jest **działająca wersja robocza (Etap 2)** — kompletny przepływ dla trz
 
 ```bash
 npm install
-npm run seed      # kategorie, miejscowości i konta demonstracyjne
+npm run seed      # kategorie, podpowiedzi, miejscowości i konta demonstracyjne
+npm run demo      # scenariusz pokazowy: zlecenie z dwiema wycenami prac i wyceną materiałów
 npm start         # http://localhost:3000
 ```
 
-Reset bazy wraz z ponownym zasiewem: `npm run reset`.
+Reset bazy wraz z ponownym zasiewem i scenariuszem pokazowym: `npm run reset`.
 
 ### Konta demonstracyjne (hasło `demo1234`)
 
@@ -40,7 +41,9 @@ npm test             # w drugim
 `tests/e2e.js` przechodzi przez scenariusze z punktu 14 specyfikacji: publikację zlecenia, brak dostępu
 drugiego klienta, dopasowanie obszaru „Rybnik + 109 km”, powiadomienia, zaproszenie do wyceny, równoległe
 wyceny wykonawcy i hurtowni, izolację ofert, akceptację z ujawnieniem kontaktu, odrzucenie z powodem,
-osobną akceptację hurtowni, opinie oraz bezpośrednie linki do chronionych zasobów. Aktualnie **51/51**.
+osobną akceptację hurtowni, opinie oraz bezpośrednie linki do chronionych zasobów. Sprawdza też podpowiedzi
+kategorii, dziedziczenie ich po kategorii nadrzędnej, podgląd zasięgu i panel podpowiedzi administratora.
+Aktualnie **68/68**.
 
 ## Technologia
 
@@ -72,6 +75,27 @@ uploads/                 pliki użytkowników — serwowane WYŁĄCZNIE przez /z
 docs/                    dokumentacja, zrzuty ekranu, wycena
 tests/e2e.js             testy warunków odbioru
 ```
+
+## Ułatwienia dla klienta przy wystawianiu zlecenia
+
+Klient rzadko wie, co wykonawca musi usłyszeć, żeby wycenić pracę. Formularz prowadzi go za rękę:
+
+- **Podpowiedzi zależne od kategorii** — obok formularza cztery sekcje: co zmierzyć, jakie zdjęcia zrobić,
+  o co wykonawcy i tak zapytają, oraz na co uważać przy porównywaniu ofert. Treści siedzą w bazie
+  (`category_tips`), administrator edytuje je w `/admin/podpowiedzi`, a podkategoria bez własnych
+  podpowiedzi dziedziczy brakujące sekcje po kategorii nadrzędnej.
+- **Wzór opisu** — gotowy szkielet opisu dla danej kategorii, wstawiany do pola jednym kliknięciem;
+  klient uzupełnia tylko nawiasy.
+- **Miernik kompletności** — pokazuje, ile brakuje do dobrego ogłoszenia i co konkretnie dodać.
+  Ogłoszenie ze zdjęciami i wymiarami dostaje konkretne ceny zamiast szerokich widełek.
+- **Wyliczenia pomocnicze** — na bieżąco liczy powierzchnię robót (ściany minus otwory), zapas materiału,
+  liczbę przęseł ogrodzenia. Nie trafiają do ogłoszenia, służą tylko do kontroli, czy wymiary mają sens.
+- **Podgląd zasięgu** — jeszcze przed publikacją klient widzi, ilu wykonawców i ile hurtowni dostanie
+  powiadomienie w wybranej miejscowości. Liczone tymi samymi regułami, co faktyczna wysyłka.
+- **Porównanie ofert** oznacza najtańszą propozycję **w obrębie tego samego wariantu** i pokazuje różnicę
+  procentową — oferta z materiałami wykonawcy nie jest zestawiana z ofertą na samą robociznę.
+- **Wydruk oferty** — każdą wycenę można wydrukować albo zapisać do PDF przez okno drukowania przeglądarki,
+  z arkuszem stylów przygotowanym pod papier.
 
 ## Zasady widoczności danych
 

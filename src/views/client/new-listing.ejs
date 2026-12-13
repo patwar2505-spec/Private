@@ -1,110 +1,195 @@
 <%- include('../partials/header') %>
-<div class="wrap-narrow stack">
+<div class="wrap stack">
   <div class="row small muted"><a href="/klient/nowe">← Zmień kategorię</a></div>
-  <h1>Dodaj zlecenie</h1>
-  <div class="badge badge-brand"><%= category_path %></div>
+  <div class="row-between">
+    <div>
+      <h1 style="margin:0">Dodaj zlecenie</h1>
+      <div class="badge badge-brand" style="margin-top:.35rem"><%= category_path %></div>
+    </div>
+    <div class="card card-tight" style="min-width:230px" data-meter>
+      <div class="row-between" style="margin-bottom:.35rem">
+        <span class="small strong">Kompletność ogłoszenia</span>
+        <span class="small strong" data-meter-value>0%</span>
+      </div>
+      <div class="meter"><div class="meter-fill" data-meter-fill style="width:0%"></div></div>
+      <div class="small muted" style="margin-top:.4rem" data-meter-hint>Im więcej szczegółów, tym dokładniejsze wyceny.</div>
+    </div>
+  </div>
+
   <% if (error) { %><div class="alert alert-err"><%= error %></div><% } %>
 
-  <form class="stack" method="post" action="/klient/nowe" enctype="multipart/form-data">
-    <input type="hidden" name="category_id" value="<%= category.id %>">
+  <div class="grid grid-sidebar">
+    <form class="stack" method="post" action="/klient/nowe" enctype="multipart/form-data" data-listing-form>
+      <input type="hidden" name="category_id" value="<%= category.id %>">
 
-    <div class="card">
-      <h2>Podstawowe informacje</h2>
-      <div class="field">
-        <label for="title">Tytuł zlecenia</label>
-        <input id="title" type="text" name="title" value="<%= values.title || '' %>" required
-               placeholder="np. Ocieplenie domu jednorodzinnego 160 m²">
-      </div>
-      <div class="field">
-        <label for="description">Opis zakresu prac</label>
-        <textarea id="description" name="description" placeholder="Co dokładnie ma zostać zrobione, stan obecny, dostęp do budynku, Twoje oczekiwania"><%= values.description || '' %></textarea>
-      </div>
-      <div class="inline-fields inline-fields-2">
-        <div class="field">
-          <label for="city">Miejscowość</label>
-          <select id="city" name="city" required>
-            <option value="">— wybierz —</option>
-            <% cities.forEach((c) => { %><option value="<%= c.name %>" <%= values.city === c.name ? 'selected' : '' %>><%= c.name %></option><% }) %>
-          </select>
-          <div class="field-hint">Na jej podstawie wykonawcy z okolicy zobaczą zlecenie.</div>
-        </div>
-        <div class="field">
-          <label for="preferred_term">Preferowany termin</label>
-          <input id="preferred_term" type="text" name="preferred_term" value="<%= values.preferred_term || '' %>" placeholder="np. kwiecień–maj 2027, pilne">
-        </div>
-      </div>
-      <div class="field">
-        <label for="address_private">Dokładny adres (prywatny)</label>
-        <input id="address_private" type="text" name="address_private" value="<%= values.address_private || '' %>" placeholder="ulica i numer">
-        <div class="field-hint">Nie pojawia się na listach ogłoszeń. Zobaczy go dopiero oferent, którego ofertę zaakceptujesz.</div>
-      </div>
-    </div>
-
-    <% if (fields.length) { %>
       <div class="card">
-        <h2>Wymiary i szczegóły</h2>
-        <p class="small muted">Pytania dopasowane do kategorii „<%= category.name %>”. Pola, których nie znasz, możesz zostawić puste.</p>
-        <% fields.forEach((f) => { %>
-          <div class="field">
-            <label for="field_<%= f.id %>"><%= f.label %><% if (f.unit) { %> <span class="muted">(<%= f.unit %>)</span><% } %></label>
-            <% if (f.type === 'select') { %>
-              <select id="field_<%= f.id %>" name="field_<%= f.id %>">
-                <option value="">— wybierz —</option>
-                <% (f.options || '').split('|').filter(Boolean).forEach((o) => { %>
-                  <option value="<%= o %>" <%= values['field_' + f.id] === o ? 'selected' : '' %>><%= o %></option>
-                <% }) %>
-              </select>
-            <% } else if (f.type === 'textarea') { %>
-              <textarea id="field_<%= f.id %>" name="field_<%= f.id %>" style="min-height:80px"><%= values['field_' + f.id] || '' %></textarea>
-            <% } else if (f.type === 'file') { %>
-              <input id="field_<%= f.id %>" type="file" name="photos" accept="image/*,application/pdf">
-              <div class="field-hint">Plik dołączy się do zdjęć zlecenia.</div>
-            <% } else { %>
-              <input id="field_<%= f.id %>" type="<%= f.type === 'number' ? 'number' : 'text' %>"
-                     step="any" name="field_<%= f.id %>" value="<%= values['field_' + f.id] || '' %>">
+        <h2>Podstawowe informacje</h2>
+        <div class="field">
+          <label for="title">Tytuł zlecenia</label>
+          <input id="title" type="text" name="title" value="<%= values.title || '' %>" required
+                 placeholder="np. Ocieplenie domu jednorodzinnego 160 m²" data-score="title">
+        </div>
+        <div class="field">
+          <div class="row-between" style="margin-bottom:.3rem">
+            <label for="description" style="margin:0">Opis zakresu prac</label>
+            <% if (tips.template) { %>
+              <button class="btn btn-sm" type="button" data-template-btn>Wstaw wzór opisu</button>
             <% } %>
-            <% if (f.hint) { %><div class="field-hint"><%= f.hint %></div><% } %>
           </div>
-        <% }) %>
+          <textarea id="description" name="description" data-score="description"
+                    placeholder="Co dokładnie ma zostać zrobione, stan obecny, dostęp do budynku, Twoje oczekiwania"><%= values.description || '' %></textarea>
+          <div class="field-hint" data-desc-hint>Dobry opis to ok. 300 znaków. Wzór obok wypełnisz w minutę.</div>
+        </div>
+        <div class="inline-fields inline-fields-2">
+          <div class="field">
+            <label for="city">Miejscowość</label>
+            <select id="city" name="city" required data-score="city" data-city>
+              <option value="">— wybierz —</option>
+              <% cities.forEach((c) => { %><option value="<%= c.name %>" <%= values.city === c.name ? 'selected' : '' %>><%= c.name %></option><% }) %>
+            </select>
+            <div class="field-hint">Na jej podstawie wykonawcy z okolicy zobaczą zlecenie.</div>
+          </div>
+          <div class="field">
+            <label for="preferred_term">Preferowany termin</label>
+            <input id="preferred_term" type="text" name="preferred_term" value="<%= values.preferred_term || '' %>"
+                   placeholder="np. kwiecień–maj 2027, pilne" data-score="term">
+          </div>
+        </div>
+        <div class="field">
+          <label for="address_private">Dokładny adres (prywatny)</label>
+          <input id="address_private" type="text" name="address_private" value="<%= values.address_private || '' %>" placeholder="ulica i numer">
+          <div class="field-hint">Nie pojawia się na listach ogłoszeń. Zobaczy go dopiero oferent, którego ofertę zaakceptujesz.</div>
+        </div>
 
-        <div class="check">
-          <input type="checkbox" id="needs_measurement" name="needs_measurement" value="1" <%= values.needs_measurement ? 'checked' : '' %>>
-          <label for="needs_measurement">Nie znam wymiarów — potrzebuję pomiaru</label>
+        <div class="alert alert-info small" data-reach hidden>
+          <strong data-reach-text></strong>
         </div>
       </div>
-    <% } %>
 
-    <div class="card">
-      <h2>Zdjęcia</h2>
-      <div class="field">
-        <label for="photos">Dodaj kilka zdjęć</label>
-        <input id="photos" type="file" name="photos" accept="image/*,application/pdf" multiple>
-        <div class="field-hint">Do 10 plików, maks. 8 MB każdy. Zdjęcia widzą tylko wykonawcy, którzy mają dostęp do tego zlecenia.</div>
-      </div>
-    </div>
+      <% if (fields.length) { %>
+        <div class="card">
+          <h2>Wymiary i szczegóły</h2>
+          <p class="small muted">Pytania dopasowane do kategorii „<%= category.name %>”. Pola, których nie znasz, możesz zostawić puste.</p>
+          <% fields.forEach((f) => { %>
+            <div class="field">
+              <label for="field_<%= f.id %>"><%= f.label %><% if (f.unit) { %> <span class="muted">(<%= f.unit %>)</span><% } %></label>
+              <% if (f.type === 'select') { %>
+                <select id="field_<%= f.id %>" name="field_<%= f.id %>" data-f="<%= f.name %>" data-score="dimension">
+                  <option value="">— wybierz —</option>
+                  <% (f.options || '').split('|').filter(Boolean).forEach((o) => { %>
+                    <option value="<%= o %>" <%= values['field_' + f.id] === o ? 'selected' : '' %>><%= o %></option>
+                  <% }) %>
+                </select>
+              <% } else if (f.type === 'textarea') { %>
+                <textarea id="field_<%= f.id %>" name="field_<%= f.id %>" data-f="<%= f.name %>" data-score="dimension" style="min-height:80px"><%= values['field_' + f.id] || '' %></textarea>
+              <% } else if (f.type === 'file') { %>
+                <input id="field_<%= f.id %>" type="file" name="photos" accept="image/*,application/pdf" data-score="photos">
+                <div class="field-hint">Plik dołączy się do zdjęć zlecenia.</div>
+              <% } else { %>
+                <input id="field_<%= f.id %>" type="<%= f.type === 'number' ? 'number' : 'text' %>"
+                       step="any" name="field_<%= f.id %>" value="<%= values['field_' + f.id] || '' %>"
+                       data-f="<%= f.name %>" data-score="dimension">
+              <% } %>
+              <% if (f.hint) { %><div class="field-hint"><%= f.hint %></div><% } %>
+            </div>
+          <% }) %>
 
-    <div class="card">
-      <h2>Wyceny materiałów</h2>
-      <div class="check">
-        <input type="checkbox" id="wants_materials" name="wants_materials" value="1" <%= values.wants_materials ? 'checked' : '' %>>
-        <label for="wants_materials">Chcę też otrzymać wyceny materiałów od lokalnych hurtowni</label>
-      </div>
-      <div class="field">
-        <label for="materials_list">Lista materiałów (jeśli ją masz)</label>
-        <textarea id="materials_list" name="materials_list" placeholder="np. styropian grafitowy 15 cm — 170 m², klej do styropianu, siatka, tynk silikonowy"><%= values.materials_list || '' %></textarea>
-        <div class="field-hint">Zapytanie materiałowe rusza równolegle ze zleceniem prac — nie musisz czekać na ofertę wykonawcy.</div>
-      </div>
-    </div>
+          <div class="alert alert-ok small" data-calc hidden></div>
 
-    <div class="card">
-      <div class="row">
-        <button class="btn btn-primary btn-lg" type="submit" name="action" value="publish">Opublikuj zlecenie</button>
-        <button class="btn btn-lg" type="submit" name="action" value="draft">Zapisz szkic</button>
+          <div class="check">
+            <input type="checkbox" id="needs_measurement" name="needs_measurement" value="1" <%= values.needs_measurement ? 'checked' : '' %>>
+            <label for="needs_measurement">Nie znam wymiarów — potrzebuję pomiaru</label>
+          </div>
+          <div class="field-hint">Zaznacz spokojnie — wykonawcy przyjadą zmierzyć i wycenią po pomiarze.</div>
+        </div>
+      <% } %>
+
+      <div class="card">
+        <h2>Zdjęcia</h2>
+        <div class="field">
+          <label for="photos">Dodaj kilka zdjęć</label>
+          <input id="photos" type="file" name="photos" accept="image/*,application/pdf" multiple data-score="photos">
+          <div class="field-hint">Do 10 plików, maks. 8 MB każdy. Zdjęcia widzą tylko wykonawcy z dostępem do tego zlecenia.</div>
+        </div>
+        <% if (tips.photo.length) { %>
+          <div class="small" style="margin-top:.5rem">
+            <strong>Zrób zdjęcia:</strong>
+            <ul style="margin:.35rem 0 0; padding-left:1.1rem">
+              <% tips.photo.forEach((t) => { %><li><%= t %></li><% }) %>
+            </ul>
+          </div>
+        <% } %>
       </div>
-      <p class="small muted" style="margin:.75rem 0 0">
-        Po publikacji wykonawcy z pasujących branż i obszarów dostaną powiadomienie. Publikacja jest bezpłatna.
-      </p>
-    </div>
-  </form>
+
+      <div class="card">
+        <h2>Wyceny materiałów</h2>
+        <div class="check">
+          <input type="checkbox" id="wants_materials" name="wants_materials" value="1" <%= values.wants_materials ? 'checked' : '' %>>
+          <label for="wants_materials">Chcę też otrzymać wyceny materiałów od lokalnych hurtowni</label>
+        </div>
+        <div class="field">
+          <label for="materials_list">Lista materiałów (jeśli ją masz)</label>
+          <textarea id="materials_list" name="materials_list" placeholder="np. styropian grafitowy 15 cm — 170 m², klej do styropianu, siatka, tynk silikonowy"><%= values.materials_list || '' %></textarea>
+          <div class="field-hint">Zapytanie materiałowe rusza równolegle ze zleceniem prac — nie musisz czekać na ofertę wykonawcy.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <button class="btn btn-primary btn-lg" type="submit" name="action" value="publish">Opublikuj zlecenie</button>
+          <button class="btn btn-lg" type="submit" name="action" value="draft">Zapisz szkic</button>
+        </div>
+        <p class="small muted" style="margin:.75rem 0 0">
+          Po publikacji wykonawcy z pasujących branż i obszarów dostaną powiadomienie. Publikacja jest bezpłatna.
+        </p>
+      </div>
+    </form>
+
+    <!-- Podpowiedzi dla kategorii -->
+    <aside class="stack" style="position:sticky; top:76px">
+      <% if (tips.inherited) { %>
+        <div class="small muted">Podpowiedzi ogólne dla kategorii <strong><%= tips.source %></strong>.</div>
+      <% } %>
+
+      <% if (tips.measure.length) { %>
+        <div class="card tip-card tip-measure">
+          <h3 class="tip-head">📏 Zmierz i podaj</h3>
+          <ul class="tip-list">
+            <% tips.measure.forEach((t) => { %><li><%= t %></li><% }) %>
+          </ul>
+          <div class="small muted">Nie znasz wymiarów? Zaznacz „potrzebuję pomiaru” — to normalna sytuacja.</div>
+        </div>
+      <% } %>
+
+      <% if (tips.question.length) { %>
+        <div class="card tip-card tip-question">
+          <h3 class="tip-head">💬 Wykonawcy zapytają o to</h3>
+          <ul class="tip-list">
+            <% tips.question.forEach((t) => { %><li><%= t %></li><% }) %>
+          </ul>
+          <div class="small muted">Napisz to od razu w opisie, a wyceny przyjdą szybciej i będą dokładniejsze.</div>
+        </div>
+      <% } %>
+
+      <% if (tips.warning.length) { %>
+        <div class="card tip-card tip-warning">
+          <h3 class="tip-head">⚠️ Na co uważać przy ofertach</h3>
+          <ul class="tip-list">
+            <% tips.warning.forEach((t) => { %><li><%= t %></li><% }) %>
+          </ul>
+        </div>
+      <% } %>
+
+      <% if (tips.template) { %>
+        <div class="card tip-card">
+          <h3 class="tip-head">📝 Wzór opisu</h3>
+          <pre class="tip-template" data-template><%= tips.template %></pre>
+          <button class="btn btn-sm btn-primary btn-block" type="button" data-template-btn>Wstaw do opisu</button>
+          <div class="small muted" style="margin-top:.4rem">Wstawi wzór w pole opisu — uzupełnij nawiasy swoimi danymi.</div>
+        </div>
+      <% } %>
+    </aside>
+  </div>
 </div>
+<script src="/static/js/listing-form.js"></script>
 <%- include('../partials/footer') %>

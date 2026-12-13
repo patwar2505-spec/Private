@@ -1,0 +1,89 @@
+<%- include('../partials/header') %>
+<div class="wrap stack">
+  <%- include('../partials/flash') %>
+  <h1>Podpowiedzi dla klientów</h1>
+  <p class="muted small">
+    To, co klient widzi obok formularza przy wystawianiu zlecenia. Podkategoria bez własnych podpowiedzi
+    dziedziczy brakujące sekcje po kategorii nadrzędnej, więc wystarczy opisać kategorię główną,
+    a szczegóły dodawać tam, gdzie naprawdę się różnią.
+  </p>
+
+  <div class="grid grid-sidebar">
+    <div class="stack">
+      <% if (!category) { %>
+        <div class="card empty"><span class="empty-icon">💡</span>Wybierz kategorię z listy obok.</div>
+      <% } else { %>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 style="margin:0"><%= category.name %></h2>
+              <div class="small muted"><%= own.length %> własnych podpowiedzi</div>
+            </div>
+            <a class="btn btn-sm" href="/klient/nowe?kategoria=<%= category.id %>" target="_blank" rel="noopener">Podgląd formularza</a>
+          </div>
+
+          <% Object.entries(tipTypes).forEach(([type, label]) => { %>
+            <% const rows = own.filter((t) => t.tip_type === type); %>
+            <h3 style="margin-top:1rem"><%= label %></h3>
+            <% if (!rows.length) { %>
+              <p class="small muted">
+                Brak własnych.
+                <% if (effective && effective[type === 'template' ? 'template' : type] && (type === 'template' ? effective.template : effective[type].length)) { %>
+                  Dziedziczy z kategorii <strong><%= effective.source %></strong>.
+                <% } %>
+              </p>
+            <% } else { %>
+              <% rows.forEach((t) => { %>
+                <div class="row-between" style="padding:.4rem 0; border-bottom:1px solid var(--line-2)">
+                  <span class="small" style="white-space:pre-wrap; flex:1"><%= t.text %></span>
+                  <form method="post" action="/admin/podpowiedzi/<%= t.id %>/usun" style="margin:0">
+                    <button class="btn btn-sm btn-danger" type="submit">Usuń</button>
+                  </form>
+                </div>
+              <% }) %>
+            <% } %>
+          <% }) %>
+        </div>
+
+        <form class="card" method="post" action="/admin/podpowiedzi">
+          <h2>Dodaj podpowiedź</h2>
+          <input type="hidden" name="category_id" value="<%= category.id %>">
+          <div class="field">
+            <label for="tip_type">Sekcja</label>
+            <select id="tip_type" name="tip_type">
+              <% Object.entries(tipTypes).forEach(([type, label]) => { %><option value="<%= type %>"><%= label %></option><% }) %>
+            </select>
+          </div>
+          <div class="field">
+            <label for="text">Treść</label>
+            <textarea id="text" name="text" required placeholder="Jedna konkretna rzecz, np. „Zmierz wysokość do okapu — od niej zależy rusztowanie”"></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">Dodaj</button>
+        </form>
+      <% } %>
+    </div>
+
+    <aside class="panel" style="position:sticky; top:76px">
+      <div class="panel-head">Kategorie</div>
+      <div class="panel-body" style="max-height:70vh; overflow-y:auto">
+        <% tree.forEach((p) => { %>
+          <div style="margin-bottom:.6rem">
+            <a href="/admin/podpowiedzi?kategoria=<%= p.id %>" class="<%= category && category.id === p.id ? 'strong' : '' %>">
+              <%= p.name %>
+            </a>
+            <span class="badge small"><%= counts[p.id] || 0 %></span>
+            <div style="padding-left:.75rem">
+              <% p.children.forEach((ch) => { %>
+                <div class="small">
+                  <a href="/admin/podpowiedzi?kategoria=<%= ch.id %>" class="<%= category && category.id === ch.id ? 'strong' : '' %>"><%= ch.name %></a>
+                  <% if (counts[ch.id]) { %><span class="badge small"><%= counts[ch.id] %></span><% } %>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </aside>
+  </div>
+</div>
+<%- include('../partials/footer') %>

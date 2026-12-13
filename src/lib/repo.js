@@ -65,6 +65,45 @@ const offerVariants = (offerId) =>
 const offerItems = (offerId) =>
   db.prepare('SELECT * FROM offer_items WHERE offer_id = ? ORDER BY sort, id').all(offerId);
 
+/**
+ * Podpowiedzi dla klienta przy wystawianiu zlecenia w danej kategorii.
+ * Kategoria bez własnych podpowiedzi dziedziczy je po kategorii nadrzędnej.
+ */
+function tipsFor(categoryId) {
+  const empty = { measure: [], photo: [], question: [], warning: [], template: null, source: null, inherited: false };
+  const cat = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
+  if (!cat) return empty;
+
+  const load = (id) => db.prepare('SELECT * FROM category_tips WHERE category_id = ? ORDER BY sort, id').all(id);
+  const own = load(cat.id);
+  const parent = cat.parent_id ? db.prepare('SELECT * FROM categories WHERE id = ?').get(cat.parent_id) : null;
+  const fromParent = parent ? load(parent.id) : [];
+
+  if (own.length === 0 && fromParent.length === 0) return empty;
+
+  // Sekcja z podkategorii ma pierwszeństwo; sekcje, których podkategoria nie ma, biorą się z kategorii nadrzędnej.
+  let inherited = false;
+  const pick = (type) => {
+    const mine = own.filter((r) => r.tip_type === type).map((r) => r.text);
+    if (mine.length) return mine;
+    const theirs = fromParent.filter((r) => r.tip_type === type).map((r) => r.text);
+    if (theirs.length) inherited = true;
+    return theirs;
+  };
+
+  const result = {
+    measure: pick('measure'),
+    photo: pick('photo'),
+    question: pick('question'),
+    warning: pick('warning'),
+    template: (pick('template')[0] || null),
+    source: parent && inherited ? parent.name : cat.name,
+    inherited: false,
+  };
+  result.inherited = inherited && own.length === 0;
+  return result;
+}
+
 /** Średnia ocen i liczba opinii wykonawcy lub hurtowni (pkt 10). */
 const ratingFor = (userId) => {
   const r = db
@@ -142,7 +181,7 @@ function nextOfferNumber(kind) {
 
 module.exports = {
   categoryTree, categoryPath, fieldsFor, answersFor, photosFor,
-  getListing, listingWithDetails, offersForListing, offerVariants, offerItems,
+  getListing, listingWithDetails, tipsFor, offersForListing, offerVariants, offerItems,
   ratingFor, reviewsFor, profileOf, profileCategoryIds,
   matchingListings, nextOfferNumber,
 };

@@ -66,6 +66,7 @@ router.get('/nowe', (req, res) => {
     category,
     category_path: repo.categoryPath(category.id),
     fields: repo.fieldsFor(category.id),
+    tips: repo.tipsFor(category.id),
     cities: db.prepare('SELECT * FROM cities ORDER BY name').all(),
     values: {},
     error: null,
@@ -81,7 +82,7 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
   const fail = (error) =>
     res.status(400).render('client/new-listing', {
       title: 'Dodaj zlecenie', category, category_path: repo.categoryPath(category.id),
-      fields, cities, values: req.body, error,
+      fields, tips: repo.tipsFor(category.id), cities, values: req.body, error,
     });
 
   const title = (req.body.title || '').trim();
@@ -140,6 +141,25 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
   res.redirect(`/klient/zlecenia/${listingId}?ok=` + encodeURIComponent('Szkic zapisany. Możesz go opublikować, gdy będzie gotowy.'));
 });
 
+/**
+ * Podgląd zasięgu: ilu wykonawców i ile hurtowni dostanie powiadomienie
+ * o zleceniu w danej kategorii i miejscowości. Liczone na tych samych regułach,
+ * co faktyczna wysyłka powiadomień — klient widzi to przed publikacją.
+ */
+router.get('/zasieg', (req, res) => {
+  const city = db.prepare('SELECT * FROM cities WHERE name = ?').get(req.query.miasto);
+  const category = db.prepare('SELECT * FROM categories WHERE id = ?').get(req.query.kategoria);
+  if (!city || !category) return res.json({ contractors: 0, wholesalers: 0, ready: false });
+
+  const probe = { id: 0, category_id: category.id, lat: city.lat, lon: city.lon, wants_materials: 1 };
+  res.json({
+    ready: true,
+    city: city.name,
+    contractors: notify.matchingAccounts(probe, 'contractor').length,
+    wholesalers: notify.matchingAccounts(probe, 'wholesaler').length,
+  });
+});
+
 // ---------- Szczegóły zlecenia ----------
 router.get('/zlecenia/:id', (req, res) => {
   const listing = ownListingOr403(req, res);
@@ -161,6 +181,7 @@ router.get('/zlecenia/:id', (req, res) => {
   res.render('client/listing', {
     title: detail.title,
     listing: detail,
+    tips: repo.tipsFor(listing.category_id),
     workOffers: workOffers.map(withExtras),
     materialOffers: materialOffers.map(withExtras),
     invitations: db

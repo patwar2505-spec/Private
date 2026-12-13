@@ -2,6 +2,29 @@
 <%
   const VL = { labor_materials: 'Robocizna z materiałami', labor_only: 'Sama robocizna', material_supply: 'Materiały z dostawą' };
   const sumItems = (items, group) => items.filter((i) => i.item_group === group).reduce((a, i) => a + (i.total || 0), 0);
+
+  // Ceny porównujemy w obrębie tego samego wariantu — inaczej zestawialibyśmy ofertę
+  // z materiałami wykonawcy z ofertą na samą robociznę.
+  const active = offers.filter((o) => o.status !== 'rejected');
+  const cheapestByVariant = {};
+  const countByVariant = {};
+  active.forEach((o) => {
+    (o.variants || []).forEach((v) => {
+      if (v.price_min === null || v.price_min === undefined) return;
+      countByVariant[v.variant] = (countByVariant[v.variant] || 0) + 1;
+      if (cheapestByVariant[v.variant] === undefined || v.price_min < cheapestByVariant[v.variant]) {
+        cheapestByVariant[v.variant] = v.price_min;
+      }
+    });
+  });
+  const variantMark = (o, v) => {
+    if (o.status === 'rejected') return null;
+    if (v.price_min === null || v.price_min === undefined) return null;
+    if ((countByVariant[v.variant] || 0) < 2) return null;
+    const best = cheapestByVariant[v.variant];
+    if (v.price_min === best) return { kind: 'best' };
+    return { kind: 'diff', pct: Math.round(((v.price_min - best) / best) * 100) };
+  };
 %>
 <div class="wrap stack">
   <%- include('../partials/flash') %>
@@ -45,6 +68,13 @@
                       <%= v.is_range && v.price_max ? fmtPrice(v.price_min) + ' – ' + fmtPrice(v.price_max) : fmtPrice(v.price_min) %>
                     </div>
                     <div class="small muted"><%= VL[v.variant] || v.variant %></div>
+                    <% const mark = variantMark(o, v); %>
+                    <% if (mark && mark.kind === 'best') { %>
+                      <span class="badge badge-ok">najtańsza w tym wariancie</span>
+                    <% } else if (mark && mark.kind === 'diff') { %>
+                      <span class="badge badge-warn">+<%= mark.pct %>% od najtańszej</span>
+                    <% } %>
+                    <div style="height:.5rem"></div>
                   <% }) %>
                 </td>
               <% }) %>

@@ -40,7 +40,8 @@ function session() {
         const v = pair.slice(i + 1).trim();
         if (v) jar.set(k, v); else jar.delete(k);
       }
-      const text = res.headers.get('content-type')?.includes('text') ? await res.text() : '';
+      const ct = res.headers.get('content-type') || '';
+      const text = ct.includes('text') || ct.includes('json') ? await res.text() : '';
       return { status: res.status, location: res.headers.get('location'), text };
     },
   };
@@ -189,6 +190,18 @@ async function login(email, password = 'demo1234') {
   check('Hurtownia równolegle składa wycenę materiałów', matRes.status === 302, `status ${matRes.status}`);
   const matOfferId = Number((matRes.location || '').match(/oferty\/(\d+)/)[1]);
 
+  // Druga oferta prac — od osoby prywatnej, do porównania
+  const zlotaOffer = await zlota.req(`/wykonawca/zlecenia/${listingId}/wycena`, {
+    method: 'POST',
+    form: {
+      variant: 'labor_only', price_min_labor_only: '18000', estimate_type: 'orientacyjna',
+      term: '2 tygodnie', valid_until: '14 dni', scope: 'Sama robocizna.',
+      item_name: ['Robocizna'], item_qty: ['160'], item_unit: ['m²'], item_price: ['112'], item_group: ['labor'],
+    },
+  });
+  check('Druga oferta prac przyjęta', zlotaOffer.status === 302, `status ${zlotaOffer.status}`);
+  const zlotaOfferId = Number((zlotaOffer.location || '').match(/oferty\/(\d+)/)[1]);
+
   // --- Izolacja ofert: każdy oferent widzi tylko swoją wycenę ---
   const crossView = await hurtownia.req(`/hurtownia/oferty/${workOfferId}`);
   check('Hurtownia NIE ma dostępu do oferty wykonawcy', crossView.status === 403, `status ${crossView.status}`);
@@ -201,6 +214,8 @@ async function login(email, password = 'demo1234') {
   const compare = await klient.req(`/klient/zlecenia/${listingId}/porownanie?rodzaj=work`);
   check('Porównanie ofert działa', compare.status === 200);
   check('Dane oferenta ukryte do akceptacji', !/ZIELBUD/.test(compare.text), 'nazwa firmy widoczna przed akceptacją');
+  check('Porównanie oznacza najtańszą ofertę w wariancie', /najtańsza/i.test(compare.text));
+  check('Porównanie pokazuje różnicę procentową', /\+\d+%/.test(compare.text));
 
   // --- Scenariusz 5: akceptacja, kontakt, historia, odrzucenie z powodem ---
   const accept = await klient.req(`/klient/oferty/${workOfferId}/akceptuj`, { method: 'POST', form: {} });
@@ -220,16 +235,6 @@ async function login(email, password = 'demo1234') {
   const history = await klient.req('/klient/historia');
   check('Zaakceptowana wycena jest w historii z numerem', /W\/\d{4}\/\d{4}/.test(history.text));
 
-  // Odrzucenie pozostałych z powodem — najpierw druga oferta od złotej rączki
-  const zlotaOffer = await zlota.req(`/wykonawca/zlecenia/${listingId}/wycena`, {
-    method: 'POST',
-    form: {
-      variant: 'labor_only', price_min_labor_only: '18000', estimate_type: 'orientacyjna',
-      term: '2 tygodnie', valid_until: '14 dni', scope: 'Sama robocizna.',
-      item_name: ['Robocizna'], item_qty: ['160'], item_unit: ['m²'], item_price: ['112'], item_group: ['labor'],
-    },
-  });
-  const zlotaOfferId = Number((zlotaOffer.location || '').match(/oferty\/(\d+)/)[1]);
   const rejectAll = await klient.req(`/klient/zlecenia/${listingId}/odrzuc-pozostale`, {
     method: 'POST', form: { kind: 'work', reason: 'Wybrałem inną ofertę' },
   });
@@ -293,6 +298,52 @@ async function login(email, password = 'demo1234') {
   } else {
     results.push('  —    Test zdjęć pominięty (ogłoszenie bez zdjęć)');
   }
+
+  // --- Podpowiedzi przy wystawianiu zlecenia ---
+  const tipsPage = await klient.req('/klient/nowe?kategoria=' + form.category_id);
+  check('Formularz pokazuje sekcję „Zmierz i podaj”', /Zmierz i podaj/.test(tipsPage.text));
+  check('Formularz pokazuje pytania wykonawców', /Wykonawcy zapytają o to/.test(tipsPage.text));
+  check('Formularz pokazuje ostrzeżenia o ofertach', /Na co uważać przy ofertach/.test(tipsPage.text));
+  check('Formularz pokazuje wzór opisu', /Wzór opisu/.test(tipsPage.text));
+  check('Podpowiedź jest konkretna dla ocieplenia', /rusztowanie/i.test(tipsPage.text));
+  check('Miernik kompletności jest na stronie', /Kompletność ogłoszenia/.test(tipsPage.text));
+
+  // Podkategoria bez własnych podpowiedzi dziedziczy po kategorii nadrzędnej
+  const catsPage = await klient.req('/klient/nowe');
+  const stropyId = (catsPage.text.match(/kategoria=(\d+)">Stropy/) || [])[1];
+  if (stropyId) {
+    const inherited = await klient.req('/klient/nowe?kategoria=' + stropyId);
+    check('Podkategoria dziedziczy podpowiedzi po kategorii nadrzędnej',
+      /Podpowiedzi ogólne dla kategorii/.test(inherited.text) && /Zmierz i podaj/.test(inherited.text));
+  }
+
+  // --- Podgląd zasięgu przed publikacją ---
+  const reach = await klient.req(`/klient/zasieg?kategoria=${form.category_id}&miasto=Rybnik`);
+  let reachData = {};
+  try { reachData = JSON.parse(reach.text); } catch {}
+  check('Podgląd zasięgu liczy wykonawców i hurtownie',
+    reachData.ready === true && reachData.contractors >= 1 && reachData.wholesalers >= 1,
+    JSON.stringify(reachData));
+  const reachFar = await klient.req(`/klient/zasieg?kategoria=${form.category_id}&miasto=Gda%C5%84sk`);
+  let farData = {};
+  try { farData = JSON.parse(reachFar.text); } catch {}
+  check('Zasięg nie łapie wykonawców z drugiego końca Polski', farData.contractors === 0, JSON.stringify(farData));
+  const reachAsContractor = await wykonawca.req(`/klient/zasieg?kategoria=${form.category_id}&miasto=Rybnik`);
+  check('Wykonawca nie ma dostępu do podglądu zasięgu klienta', reachAsContractor.status === 403, `status ${reachAsContractor.status}`);
+
+  // --- Administrator zarządza podpowiedziami ---
+  const admin = await login('admin@platforma.test');
+  const tipsAdmin = await admin.req('/admin/podpowiedzi?kategoria=' + form.category_id);
+  check('Administrator otwiera panel podpowiedzi', tipsAdmin.status === 200, `status ${tipsAdmin.status}`);
+  const addTip = await admin.req('/admin/podpowiedzi', {
+    method: 'POST',
+    form: { category_id: form.category_id, tip_type: 'measure', text: 'Testowa podpowiedź z panelu administratora' },
+  });
+  check('Administrator dodaje podpowiedź', addTip.status === 302, `status ${addTip.status}`);
+  const afterTip = await klient.req('/klient/nowe?kategoria=' + form.category_id);
+  check('Nowa podpowiedź widoczna u klienta', /Testowa podpowiedź z panelu administratora/.test(afterTip.text));
+  const tipAsClient = await klient.req('/admin/podpowiedzi');
+  check('Klient nie ma dostępu do panelu podpowiedzi', tipAsClient.status === 403, `status ${tipAsClient.status}`);
 
   // Role: klient nie wchodzi do panelu wykonawcy i odwrotnie
   const roleCheck1 = await klient.req('/wykonawca');

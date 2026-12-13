@@ -22,10 +22,17 @@
 <div class="wrap stack">
   <%- include('partials/flash') %>
 
-  <div class="row small muted">
-    <a href="<%= viewerIsClient ? '/klient/zlecenia/' + listing.id : (offer.offer_kind === 'material' ? '/hurtownia/wyceny' : '/wykonawca/oferty') %>">← Wróć</a>
-    <span>·</span>
-    <span>Zlecenie #<%= listing.id %> — <%= listing.title %></span>
+  <div class="row-between small muted no-print">
+    <div class="row">
+      <a href="<%= viewerIsClient ? '/klient/zlecenia/' + listing.id : (offer.offer_kind === 'material' ? '/hurtownia/wyceny' : '/wykonawca/oferty') %>">← Wróć</a>
+      <span>·</span>
+      <span>Zlecenie #<%= listing.id %> — <%= listing.title %></span>
+    </div>
+    <button class="btn btn-sm" type="button" onclick="window.print()">Drukuj / zapisz PDF</button>
+  </div>
+  <div class="print-only print-header">
+    <strong>Budujemy</strong> — oferta <%= offer.number %> do zlecenia #<%= listing.id %> „<%= listing.title %>”, <%= listing.city %>.
+    Wydruk z dnia <%= new Date().toISOString().slice(0, 10) %>.
   </div>
 
   <div class="card">
