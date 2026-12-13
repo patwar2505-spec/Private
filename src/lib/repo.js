@@ -239,8 +239,8 @@ function nextOfferNumber(kind) {
  */
 const POPULAR_FALLBACK = [
   'lazienki', 'malowanie-wnetrz', 'izolacja-ocieplenie', 'fotowoltaika',
-  'elektryka', 'pompy-ciepla', 'okna-montaz', 'bruk-kostka',
-  'pokrycie-dachu', 'klimatyzacja', 'wykonczenie-pod-klucz', 'montaz-mebli',
+  'elektryka', 'pompy-ciepla', 'okna-drzwi-bramy', 'bruk-kostka',
+  'pokrycie-dachu', 'wod-kan', 'wykonczenie-pod-klucz', 'montaz-mebli',
 ];
 
 function popularCategories(limit = 10) {

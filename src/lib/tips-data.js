@@ -1,23 +1,27 @@
 'use strict';
 /**
- * Podpowiedzi pokazywane klientowi przy wystawianiu zlecenia.
- * Klucz = slug kategorii. Kategoria bez własnego wpisu dziedziczy podpowiedzi po kategorii nadrzędnej.
+ * Podpowiedzi przy wystawianiu zlecenia, osobne dla każdej kategorii.
  *
- * measure  — co zmierzyć i podać, żeby wycena była wiarygodna
- * photo    — jakie zdjęcia zrobić
- * question — o co wykonawcy pytają najczęściej, więc lepiej napisać to od razu
- * warning  — na co uważać przy porównywaniu ofert
- * template — wzór opisu do wstawienia jednym kliknięciem
+ * Każdy dział ma komplet: co zmierzyć, co sfotografować, o co wykonawcy i tak
+ * zapytają, na co uważać przy ofertach oraz wzór opisu. Podkategoria bez
+ * własnego wpisu dziedziczy brakujące sekcje po swoim dziale, więc nigdzie
+ * nie ma pustej kolumny z pomocą.
+ *
+ * Administrator edytuje to wszystko w panelu (/admin/podpowiedzi) — ten plik
+ * jest tylko zasiewem startowym.
  */
 module.exports = {
-  // ---------------- KATEGORIE GŁÓWNE ----------------
   'budowa-od-podstaw': {
     measure: [
       'Powierzchnia zabudowy i powierzchnia użytkowa z projektu',
       'Liczba kondygnacji i rodzaj stropu',
       'Czy działka ma dostęp dla betonowozu i dźwigu',
     ],
-    photo: ['Cała działka z czterech stron', 'Droga dojazdowa', 'Strona z projektu z rzutem i przekrojem'],
+    photo: [
+      'Cała działka z czterech stron',
+      'Droga dojazdowa',
+      'Strona z projektu z rzutem i przekrojem',
+    ],
     question: [
       'Czy jest prawomocne pozwolenie na budowę i dziennik budowy',
       'Czy działka ma wodę i prąd na czas budowy',
@@ -37,7 +41,7 @@ module.exports = {
       'Planowany start prac: [___].',
   },
 
-  dachy: {
+  'dachy': {
     measure: [
       'Powierzchnia połaci w m² (z projektu albo z obmiaru)',
       'Kąt nachylenia i kształt dachu (dwuspadowy, kopertowy, wielospadowy)',
@@ -211,7 +215,11 @@ module.exports = {
       'Wymiary mebla albo elementu, jeśli to montaż',
       'Rodzaj ściany: beton, cegła, płyta gipsowo-kartonowa — od tego zależą kotwy',
     ],
-    photo: ['Miejsce, w którym ma być wykonana praca', 'Element do zamontowania albo naprawy', 'Zbliżenie na usterkę'],
+    photo: [
+      'Miejsce, w którym ma być wykonana praca',
+      'Element do zamontowania albo naprawy',
+      'Zbliżenie na usterkę',
+    ],
     question: [
       'Czy masz już materiał i narzędzia, czy wykonawca przywozi swoje',
       'Na którym piętrze i czy jest winda',
@@ -231,14 +239,17 @@ module.exports = {
       'Dogodny termin: [___].',
   },
 
-  // ---------------- WYBRANE PODKATEGORIE ----------------
-  fundamenty: {
+  'fundamenty': {
     measure: [
       'Powierzchnia zabudowy w m² i obwód ław w metrach',
       'Głębokość posadowienia z projektu',
       'Rodzaj gruntu, jeśli były robione badania geotechniczne',
     ],
-    photo: ['Działka z zaznaczonym miejscem budowy', 'Droga dojazdowa dla betonowozu', 'Strona projektu z rzutem fundamentów'],
+    photo: [
+      'Działka z zaznaczonym miejscem budowy',
+      'Droga dojazdowa dla betonowozu',
+      'Strona projektu z rzutem fundamentów',
+    ],
     question: [
       'Czy jest projekt i badania gruntu',
       'Czy teren jest zniwelowany i wytyczony przez geodetę',
@@ -257,7 +268,12 @@ module.exports = {
       'Długość kalenicy, okapu i koszy',
       'Liczba kominów, okien dachowych i wyłazów',
     ],
-    photo: ['Dach z czterech stron', 'Kominy i miejsca styku z murem', 'Stan rynien i obróbek', 'Poddasze od środka'],
+    photo: [
+      'Dach z czterech stron',
+      'Kominy i miejsca styku z murem',
+      'Stan rynien i obróbek',
+      'Poddasze od środka',
+    ],
     question: [
       'Rodzaj pokrycia i producent, jeśli już wybrany',
       'Czy więźba była sprawdzana przez fachowca',
@@ -277,7 +293,12 @@ module.exports = {
       'Wysokość budynku i liczba kondygnacji',
       'Planowana grubość izolacji w cm',
     ],
-    photo: ['Wszystkie ściany w całości', 'Cokół i opaska', 'Parapety i elementy do demontażu', 'Pęknięcia i zawilgocenia'],
+    photo: [
+      'Wszystkie ściany w całości',
+      'Cokół i opaska',
+      'Parapety i elementy do demontażu',
+      'Pęknięcia i zawilgocenia',
+    ],
     question: [
       'Z czego są ściany i czy były wcześniej ocieplane',
       'Czy jest dostęp dookoła budynku pod rusztowanie',
@@ -291,13 +312,18 @@ module.exports = {
     ],
   },
 
-  lazienki: {
+  'lazienki': {
     measure: [
       'Powierzchnia podłogi i wysokość pomieszczenia',
       'Powierzchnia płytek na ścianach (obwód razy wysokość płytkowania)',
       'Wymiary wanny, kabiny i mebli, jeśli już wybrane',
     ],
-    photo: ['Cała łazienka z każdego narożnika', 'Obecne punkty wod-kan', 'Pion kanalizacyjny', 'Rzut z wymiarami, choćby odręczny'],
+    photo: [
+      'Cała łazienka z każdego narożnika',
+      'Obecne punkty wod-kan',
+      'Pion kanalizacyjny',
+      'Rzut z wymiarami, choćby odręczny',
+    ],
     question: [
       'Czy instalacje zostają na miejscu, czy będą przenoszone',
       'Czy w zakresie jest skucie starych płytek i wywóz gruzu',
@@ -317,7 +343,11 @@ module.exports = {
       'Liczba pomieszczeń i liczba warstw',
       'Wysokość pomieszczeń — powyżej 3 m potrzebne są podesty',
     ],
-    photo: ['Każde pomieszczenie', 'Stan ścian z bliska', 'Miejsca po zaciekach, pęknięcia, stare tapety'],
+    photo: [
+      'Każde pomieszczenie',
+      'Stan ścian z bliska',
+      'Miejsca po zaciekach, pęknięcia, stare tapety',
+    ],
     question: [
       'Czy ściany są już przygotowane, czy wymagają gładzi i gruntowania',
       'Czy w pomieszczeniach zostają meble',
@@ -336,7 +366,12 @@ module.exports = {
       'Długość obrzeży w metrach bieżących',
       'Różnica poziomów i kierunek spadku',
     ],
-    photo: ['Cały teren z kilku stron', 'Granice i punkty odniesienia', 'Stan podłoża', 'Studzienki i odpływy w obrębie prac'],
+    photo: [
+      'Cały teren z kilku stron',
+      'Granice i punkty odniesienia',
+      'Stan podłoża',
+      'Studzienki i odpływy w obrębie prac',
+    ],
     question: [
       'Jakie obciążenie: piesi, auto osobowe czy dostawcze',
       'Co jest pod spodem i ile ziemi trzeba wybrać',
@@ -350,14 +385,18 @@ module.exports = {
     ],
   },
 
-  ogrodzenia: {
+  'ogrodzenia': {
     measure: [
       'Długość ogrodzenia w metrach bieżących',
       'Wysokość przęseł',
       'Liczba bram i furtek oraz ich szerokość',
       'Różnica poziomów terenu wzdłuż ogrodzenia',
     ],
-    photo: ['Przebieg granicy z obu stron', 'Miejsca na bramę i furtkę', 'Teren pod ogrodzeniem — spadki i przeszkody'],
+    photo: [
+      'Przebieg granicy z obu stron',
+      'Miejsca na bramę i furtkę',
+      'Teren pod ogrodzeniem — spadki i przeszkody',
+    ],
     question: [
       'Rodzaj ogrodzenia: panelowe, siatka, murowane, drewniane',
       'Czy potrzebna jest podmurówka i jaka',
@@ -371,140 +410,7 @@ module.exports = {
     ],
   },
 
-  elektryka: {
-    measure: [
-      'Powierzchnia lokalu i liczba pomieszczeń',
-      'Liczba punktów: gniazdka, włączniki, oświetlenie',
-      'Liczba obwodów i planowana moc przyłącza',
-    ],
-    photo: ['Rozdzielnica lub miejsce na nią', 'Licznik i przyłącze', 'Pomieszczenia objęte pracami', 'Rzut z zaznaczonymi punktami'],
-    question: [
-      'Nowa instalacja, wymiana czy rozbudowa',
-      'Czy ściany są surowe, czy wykończone',
-      'Czy potrzebny jest protokół pomiarów',
-      'Czy planujesz fotowoltaikę, pompę ciepła albo ładowarkę do auta',
-    ],
-    warning: [
-      'Elektrycy wyceniają od punktu — podaj ich liczbę, inaczej dostaniesz same widełki',
-      'Bruzdowanie w gotowych tynkach kosztuje więcej niż w stanie surowym',
-      'Pomiary i protokół powinny być w ofercie; bez nich odbiór instalacji jest problematyczny',
-    ],
-  },
-
-  podlogi: {
-    measure: [
-      'Powierzchnia w m² każdego pomieszczenia',
-      'Długość listew przypodłogowych w metrach bieżących',
-      'Odchyłka poziomu podłogi — przyłóż poziomnicę i zmierz prześwit',
-    ],
-    photo: ['Podłoga w każdym pomieszczeniu', 'Progi i przejścia między pomieszczeniami', 'Miejsca uszkodzeń i nierówności'],
-    question: [
-      'Co jest na podłodze teraz i czy trzeba to zdjąć',
-      'Czy podłoże wymaga wyrównania albo wylewki',
-      'Czy jest ogrzewanie podłogowe',
-      'Kto kupuje panele, podkład i listwy',
-    ],
-    warning: [
-      'Wylewka samopoziomująca to osobna pozycja i kilka dni schnięcia — uwzględnij to w terminie',
-      'Przy ogrzewaniu podłogowym nie każdy panel się nadaje; podaj tę informację od razu',
-    ],
-  },
-
-  'montaz-mebli': {
-    measure: ['Liczba mebli i ich wymiary', 'Czy elementy są rozpakowane i kompletne', 'Rodzaj ściany przy meblach wiszących'],
-    photo: ['Pomieszczenie, w którym staną meble', 'Opakowania z nazwą modelu', 'Ściana do zawieszenia'],
-    question: [
-      'Czy instrukcje i okucia są kompletne',
-      'Czy trzeba wynieść stare meble',
-      'Na którym piętrze i czy jest winda',
-    ],
-    warning: [
-      'Montaż mebli na wymiar i docinanie blatów to inna stawka niż składanie gotowych paczek',
-      'Przy meblach wiszących rodzaj ściany jest kluczowy — w płycie gipsowej potrzebne są specjalne kotwy',
-    ],
-  },
-
-  'drobne-naprawy': {
-    measure: ['Liczba usterek', 'Wymiary uszkodzonego elementu'],
-    photo: ['Zbliżenie na każdą usterkę', 'Szerszy kadr, żeby było widać kontekst'],
-    question: ['Od kiedy występuje usterka', 'Czy coś było już naprawiane', 'Czy masz materiał na miejscu'],
-    warning: [
-      'Zbierz kilka drobnych prac w jedno zlecenie — przy jednym dojeździe wychodzi taniej niż osobno',
-      'Dołącz zdjęcie z bliska i z daleka; bez tego wykonawca poda tylko szerokie widełki',
-    ],
-  },
-
-  'ogrzewanie-co': {
-    measure: [
-      'Powierzchnia ogrzewana w m² i liczba pomieszczeń',
-      'Liczba grzejników albo pętli ogrzewania podłogowego',
-      'Rok budowy i stan ocieplenia budynku',
-    ],
-    photo: ['Kotłownia i obecne źródło ciepła', 'Rozdzielacz, jeśli jest', 'Grzejniki', 'Komin i miejsce na zasobnik'],
-    question: [
-      'Jakie jest obecne źródło ciepła i co ma je zastąpić',
-      'Czy budynek jest ocieplony',
-      'Czy jest instalacja gazowa albo odpowiednia moc przyłącza elektrycznego',
-      'Czy potrzebny jest projekt i audyt pod dofinansowanie',
-    ],
-    warning: [
-      'Wycena bez obliczenia zapotrzebowania na ciepło jest zgadywaniem — dla pompy ciepła to podstawa',
-      'Sprawdź, czy w cenie jest rozruch, regulacja i dokumentacja do gwarancji',
-    ],
-  },
-
-  gladzie: {
-    measure: ['Powierzchnia ścian i sufitów w m²', 'Liczba warstw i stan podłoża', 'Wysokość pomieszczeń'],
-    photo: ['Ściany z bliska pod światło — widać wtedy nierówności', 'Każde pomieszczenie w całości', 'Pęknięcia i ubytki'],
-    question: [
-      'Czy ściany są po tynku, czy po starych gładziach',
-      'Czy trzeba usuwać tapety albo starą farbę',
-      'Czy w zakresie jest gruntowanie i szlifowanie',
-    ],
-    warning: [
-      'Szlifowanie generuje ogromną ilość pyłu — dopytaj, czy wykonawca pracuje ze szlifierką z odciągiem',
-      'Gładź na gładź nie zawsze wyjdzie — przy mocno zniszczonych ścianach tańsze bywa skucie i tynk',
-    ],
-  },
-
-  // ---------- Działy dołożone razem z pełnym katalogiem branży ----------
-'stolarka': {
-    measure: [
-      'Wymiary każdego otworu osobno: szerokość × wysokość, mierzone w świetle muru',
-      'Liczba sztuk z podziałem na rozmiary — nie sama suma',
-      'Strona otwierania: prawe czy lewe, patrząc od zewnątrz',
-      'Grubość muru i szerokość parapetu',
-    ],
-    photo: [
-      'Każdy otwór z zewnątrz i od środka',
-      'Zbliżenie na ramę i sposób osadzenia starej stolarki',
-      'Widok całej elewacji, żeby wykonawca ocenił dostęp i wysokość',
-      'Miejsca, gdzie wieje albo skrapla się woda',
-    ],
-    question: [
-      'Czy wymiana w istniejących otworach, czy poszerzanie muru',
-      'Kto kupuje stolarkę — wykonawca czy Ty',
-      'Czy w cenie jest demontaż starej stolarki i wywóz',
-      'Czy po montażu potrzebne są obróbki: tynk, parapety, malowanie',
-      'Czy montaż ma być ciepły (na taśmy paroszczelne)',
-    ],
-    warning: [
-      'Obróbka po montażu bywa osobną pozycją — dopytaj wprost, czy tynki i malowanie są w cenie',
-      'Zwróć uwagę na parametr Uw i rodzaj szyby, bo tańsza oferta to często gorsze szkło',
-      'Przy wymianie okien w bloku sprawdź, czy wspólnota narzuca kolor i podział',
-      'Przy montażu na wysokości może dojść koszt podnośnika albo rusztowania',
-    ],
-    template:
-      'Obiekt: [dom / mieszkanie / lokal], [nowy budynek / wymiana].\n' +
-      'Otwory: [np. 150×150 cm — 3 szt., 90×150 cm — 2 szt., drzwi 90×200 cm — 1 szt.].\n' +
-      'Materiał: [PCV / drewno / aluminium], kolor [___].\n' +
-      'Stolarkę kupuje: [wykonawca / ja].\n' +
-      'W zakresie: [demontaż starej / wywóz / parapety / obróbki tynkarskie].\n' +
-      'Piętro i dostęp: [___].\n' +
-      'Termin: [___].',
-  },
-
-  'instalacje-elektryczne': {
+  'elektryka': {
     measure: [
       'Powierzchnia lokalu i liczba pomieszczeń',
       'Liczba punktów osobno: gniazdka, włączniki, punkty świetlne — od tego liczy się cenę',
@@ -541,7 +447,118 @@ module.exports = {
       'Termin: [___].',
   },
 
-  'instalacje-sanitarne': {
+  'podlogi': {
+    measure: [
+      'Powierzchnia w m² każdego pomieszczenia',
+      'Długość listew przypodłogowych w metrach bieżących',
+      'Odchyłka poziomu podłogi — przyłóż poziomnicę i zmierz prześwit',
+    ],
+    photo: [
+      'Podłoga w każdym pomieszczeniu',
+      'Progi i przejścia między pomieszczeniami',
+      'Miejsca uszkodzeń i nierówności',
+    ],
+    question: [
+      'Co jest na podłodze teraz i czy trzeba to zdjąć',
+      'Czy podłoże wymaga wyrównania albo wylewki',
+      'Czy jest ogrzewanie podłogowe',
+      'Kto kupuje panele, podkład i listwy',
+    ],
+    warning: [
+      'Wylewka samopoziomująca to osobna pozycja i kilka dni schnięcia — uwzględnij to w terminie',
+      'Przy ogrzewaniu podłogowym nie każdy panel się nadaje; podaj tę informację od razu',
+    ],
+  },
+
+  'montaz-mebli': {
+    measure: [
+      'Liczba mebli i ich wymiary',
+      'Czy elementy są rozpakowane i kompletne',
+      'Rodzaj ściany przy meblach wiszących',
+    ],
+    photo: [
+      'Pomieszczenie, w którym staną meble',
+      'Opakowania z nazwą modelu',
+      'Ściana do zawieszenia',
+    ],
+    question: [
+      'Czy instrukcje i okucia są kompletne',
+      'Czy trzeba wynieść stare meble',
+      'Na którym piętrze i czy jest winda',
+    ],
+    warning: [
+      'Montaż mebli na wymiar i docinanie blatów to inna stawka niż składanie gotowych paczek',
+      'Przy meblach wiszących rodzaj ściany jest kluczowy — w płycie gipsowej potrzebne są specjalne kotwy',
+    ],
+  },
+
+  'drobne-naprawy': {
+    measure: [
+      'Liczba usterek',
+      'Wymiary uszkodzonego elementu',
+    ],
+    photo: [
+      'Zbliżenie na każdą usterkę',
+      'Szerszy kadr, żeby było widać kontekst',
+    ],
+    question: [
+      'Od kiedy występuje usterka',
+      'Czy coś było już naprawiane',
+      'Czy masz materiał na miejscu',
+    ],
+    warning: [
+      'Zbierz kilka drobnych prac w jedno zlecenie — przy jednym dojeździe wychodzi taniej niż osobno',
+      'Dołącz zdjęcie z bliska i z daleka; bez tego wykonawca poda tylko szerokie widełki',
+    ],
+  },
+
+  'ogrzewanie-co': {
+    measure: [
+      'Powierzchnia ogrzewana w m² i liczba pomieszczeń',
+      'Liczba grzejników albo pętli ogrzewania podłogowego',
+      'Rok budowy i stan ocieplenia budynku',
+    ],
+    photo: [
+      'Kotłownia i obecne źródło ciepła',
+      'Rozdzielacz, jeśli jest',
+      'Grzejniki',
+      'Komin i miejsce na zasobnik',
+    ],
+    question: [
+      'Jakie jest obecne źródło ciepła i co ma je zastąpić',
+      'Czy budynek jest ocieplony',
+      'Czy jest instalacja gazowa albo odpowiednia moc przyłącza elektrycznego',
+      'Czy potrzebny jest projekt i audyt pod dofinansowanie',
+    ],
+    warning: [
+      'Wycena bez obliczenia zapotrzebowania na ciepło jest zgadywaniem — dla pompy ciepła to podstawa',
+      'Sprawdź, czy w cenie jest rozruch, regulacja i dokumentacja do gwarancji',
+    ],
+  },
+
+  'gladzie': {
+    measure: [
+      'Powierzchnia ścian i sufitów w m²',
+      'Liczba warstw i stan podłoża',
+      'Wysokość pomieszczeń',
+    ],
+    photo: [
+      'Ściany z bliska pod światło — widać wtedy nierówności',
+      'Każde pomieszczenie w całości',
+      'Pęknięcia i ubytki',
+    ],
+    question: [
+      'Czy ściany są po tynku, czy po starych gładziach',
+      'Czy trzeba usuwać tapety albo starą farbę',
+      'Czy w zakresie jest gruntowanie i szlifowanie',
+    ],
+    warning: [
+      'Szlifowanie generuje ogromną ilość pyłu — dopytaj, czy wykonawca pracuje ze szlifierką z odciągiem',
+      'Gładź na gładź nie zawsze wyjdzie — przy mocno zniszczonych ścianach tańsze bywa skucie i tynk',
+    ],
+  },
+
+  'wod-kan': {
     measure: [
       'Liczba punktów wodnych: umywalki, WC, prysznic, wanna, pralka, zmywarka',
       'Liczba łazienek i ich rozmieszczenie na kondygnacjach',
@@ -580,74 +597,37 @@ module.exports = {
 
   'wentylacja-klimatyzacja': {
     measure: [
-      'Powierzchnia i wysokość pomieszczeń do schłodzenia albo przewietrzenia',
-      'Liczba pomieszczeń i liczba jednostek wewnętrznych',
-      'Odległość jednostki zewnętrznej od wewnętrznej — liczy się każdy metr instalacji',
-      'Przy rekuperacji: liczba nawiewów i wywiewów',
+      'Powierzchnia i wysokość każdego pomieszczenia osobno',
+      'Strona świata i wielkość okien — południowy salon potrzebuje innej mocy',
+      'Odległość od miejsca montażu wewnątrz do jednostki zewnętrznej',
+      'Liczba jednostek wewnętrznych',
     ],
     photo: [
-      'Pomieszczenia, w których mają wisieć jednostki',
-      'Miejsce na jednostkę zewnętrzną: ściana, balkon, grunt albo dach',
-      'Trasa, którą pójdzie instalacja — przejścia przez ściany',
-      'Istniejące kratki wentylacyjne i kanały',
+      'Ściana, na której ma wisieć jednostka wewnętrzna',
+      'Miejsce na jednostkę zewnętrzną: balkon, elewacja, grunt',
+      'Trasa instalacji i miejsce przebicia przez ścianę',
+      'Rozdzielnica, jeśli potrzebny jest osobny obwód',
     ],
     question: [
-      'Czy budynek jest w stanie surowym, czy wykończony — od tego zależy, czy da się schować kanały',
-      'Czy w cenie jest przebicie przez ścianę i uszczelnienie',
-      'Czy odprowadzenie skroplin jest w zakresie',
-      'Czy montaż obejmuje uruchomienie, napełnienie czynnikiem i instruktaż',
-      'Jakie są warunki gwarancji i czy wymagają płatnych przeglądów',
+      'Jaka moc na każde pomieszczenie i z czego wynika',
+      'Czy przebicie, uszczelnienie i maskownica są w cenie',
+      'Gdzie i jak odprowadzane są skropliny',
+      'Czy w cenie jest uruchomienie, napełnienie czynnikiem i instruktaż',
+      'Czy gwarancja wymaga płatnych przeglądów i jak często',
     ],
     warning: [
-      'Przy klimatyzacji cena rośnie z długością instalacji — podaj odległość, a dostaniesz realną wycenę zamiast widełek',
-      'Tani montaż bez uszczelnienia przejść i bez odpływu skroplin kończy się zalaniem ściany',
-      'Rekuperacja w gotowym domu jest dużo droższa niż na etapie budowy — jeśli budujesz, zapytaj teraz',
-      'Sprawdź, czy w cenie są kratki, anemostaty i izolacja kanałów, czy to osobne pozycje',
+      'Cena rośnie z długością instalacji — podaj odległość, a dostaniesz konkret zamiast widełek',
+      'Montaż bez prawidłowego odprowadzenia skroplin kończy się zalaną ścianą',
+      'Jednostka zewnętrzna pod oknem sypialni sąsiada potrafi skończyć się konfliktem — ustal miejsce wcześniej',
+      'W bloku sprawdź, czy wspólnota zezwala na montaż na elewacji',
     ],
     template:
-      'Obiekt: [dom / mieszkanie / lokal], powierzchnia [___] m².\n' +
-      'Zakres: [klimatyzacja / rekuperacja / wentylacja mechaniczna].\n' +
-      'Pomieszczenia: [np. salon 30 m², 2 sypialnie po 14 m²].\n' +
-      'Jednostka zewnętrzna: [ściana / balkon / grunt / dach], odległość ok. [___] m.\n' +
-      'Etap: [stan surowy / dom wykończony / remont].\n' +
-      'W zakresie: [przebicia / skropliny / uruchomienie / instruktaż].\n' +
-      'Termin: [___].',
-  },
-
-  'energia-odnawialna': {
-    measure: [
-      'Roczne zużycie prądu w kWh — znajdziesz je na rachunku, to podstawa doboru mocy',
-      'Powierzchnia dachu dostępna pod panele i jego strona świata',
-      'Kąt nachylenia dachu i rodzaj pokrycia',
-      'Przy pompie ciepła: powierzchnia ogrzewana i rodzaj grzejników',
-    ],
-    photo: [
-      'Dach z zewnątrz, z każdej strony — widać zacienienie i miejsce na panele',
-      'Rozdzielnica i licznik',
-      'Miejsce na falownik i ewentualny magazyn energii',
-      'Drzewa i kominy rzucające cień na dach',
-    ],
-    question: [
-      'Jaka moc instalacji i ile paneli — i dlaczego akurat tyle',
-      'Jaki falownik i jaka gwarancja na panele, falownik i na robociznę osobno',
-      'Czy w cenie jest zgłoszenie do operatora i wymiana licznika',
-      'Czy oferta obejmuje konstrukcję pod panele i zabezpieczenia przeciwprzepięciowe',
-      'Czy firma pomaga w dotacji i czy to kosztuje osobno',
-    ],
-    warning: [
-      'Porównuj oferty przy tej samej mocy w kWp i przy tym samym falowniku — inaczej cena nic nie mówi',
-      'Gwarancja na panele to nie to samo co gwarancja na montaż; dopytaj o obie',
-      'Uważaj na ofertę liczoną od „oszczędności miesięcznej” zamiast od ceny instalacji',
-      'Sprawdź, kto zgłasza instalację do operatora i czy to jest w cenie',
-    ],
-    template:
-      'Obiekt: [dom / firma], powierzchnia [___] m².\n' +
-      'Roczne zużycie prądu: [___] kWh (z rachunku).\n' +
-      'Zakres: [fotowoltaika / pompa ciepła / magazyn energii / kolektory].\n' +
-      'Montaż: [dach skośny / dach płaski / grunt], pokrycie [___].\n' +
-      'Zacienienie: [brak / komin / drzewa].\n' +
-      'Interesuje mnie wariant: [z magazynem / bez / proszę o oba].\n' +
-      'Dotacja: [Czyste Powietrze / Mój Prąd / bez dotacji / nie wiem].\n' +
+      'Lokal: [mieszkanie / dom], powierzchnia [___] m².\n' +
+      'Pomieszczenia do schłodzenia: [np. salon 30 m² okna na południe, sypialnia 14 m²].\n' +
+      'Rodzaj: [split / multi-split / proszę o propozycję].\n' +
+      'Jednostka zewnętrzna: [balkon / elewacja / grunt], odległość ok. [___] m.\n' +
+      'Stan: [remont, można schować instalację / mieszkanie wykończone].\n' +
+      'W zakresie proszę ująć: przebicia, skropliny, uruchomienie, instruktaż.\n' +
       'Termin: [___].',
   },
 
@@ -688,40 +668,7 @@ module.exports = {
       'Termin: [___].',
   },
 
-  'dokumentacja-nadzor': {
-    measure: [
-      'Powierzchnia obiektu albo działki, której dotyczy dokument',
-      'Planowany termin, do którego dokument musi być gotowy',
-      'Liczba egzemplarzy papierowych, jeśli są potrzebne',
-    ],
-    photo: [
-      'Istniejąca dokumentacja, nawet w postaci zdjęć stron',
-      'Działka albo budynek, którego dotyczy sprawa',
-      'Miejsce problemu — przy ekspertyzie zdjęcie mówi więcej niż opis',
-    ],
-    question: [
-      'Co dokładnie ma być efektem: opinia, projekt, protokół, mapa',
-      'Ile trwa przygotowanie i czy termin jest gwarantowany',
-      'Czy w cenie są uzgodnienia i wizyta na miejscu',
-      'Czy w cenie są poprawki, jeśli urząd zgłosi uwagi',
-      'Czy dokument jest podpisany przez osobę z uprawnieniami i jakimi',
-    ],
-    warning: [
-      'Dopytaj o uprawnienia i numer — przy projektach i nadzorze to one decydują o ważności dokumentu',
-      'Sprawdź, czy poprawki po uwagach urzędu są w cenie, czy płatne osobno',
-      'Przy odbiorze mieszkania zapytaj, czy wykonawca przyjeżdża z kamerą termowizyjną i wilgotnościomierzem',
-      'Ustal, w ilu egzemplarzach i w jakiej formie dostajesz dokumentację',
-    ],
-    template:
-      'Czego potrzebuję: [np. mapa do celów projektowych / odbiór mieszkania / kosztorys do kredytu].\n' +
-      'Obiekt: [dom / mieszkanie / działka], powierzchnia [___] m², adres w okolicy [___].\n' +
-      'Termin, do kiedy musi być gotowe: [___].\n' +
-      'Mam już: [projekt / warunki zabudowy / nic].\n' +
-      'Forma: [papier ___ egz. / PDF].\n',
-  },
-
-  // ---------- Najczęściej wybierane instalacje ----------
-'fotowoltaika': {
+  'fotowoltaika': {
     measure: [
       'Roczne zużycie prądu w kWh z rachunku — od tego zaczyna się dobór mocy',
       'Wymiary połaci dachu, na której mają stanąć panele',
@@ -795,114 +742,7 @@ module.exports = {
       'Termin: [___].',
   },
 
-  'klimatyzacja': {
-    measure: [
-      'Powierzchnia i wysokość każdego pomieszczenia osobno',
-      'Strona świata i wielkość okien — południowy salon potrzebuje innej mocy',
-      'Odległość od miejsca montażu wewnątrz do jednostki zewnętrznej',
-      'Liczba jednostek wewnętrznych',
-    ],
-    photo: [
-      'Ściana, na której ma wisieć jednostka wewnętrzna',
-      'Miejsce na jednostkę zewnętrzną: balkon, elewacja, grunt',
-      'Trasa instalacji i miejsce przebicia przez ścianę',
-      'Rozdzielnica, jeśli potrzebny jest osobny obwód',
-    ],
-    question: [
-      'Jaka moc na każde pomieszczenie i z czego wynika',
-      'Czy przebicie, uszczelnienie i maskownica są w cenie',
-      'Gdzie i jak odprowadzane są skropliny',
-      'Czy w cenie jest uruchomienie, napełnienie czynnikiem i instruktaż',
-      'Czy gwarancja wymaga płatnych przeglądów i jak często',
-    ],
-    warning: [
-      'Cena rośnie z długością instalacji — podaj odległość, a dostaniesz konkret zamiast widełek',
-      'Montaż bez prawidłowego odprowadzenia skroplin kończy się zalaną ścianą',
-      'Jednostka zewnętrzna pod oknem sypialni sąsiada potrafi skończyć się konfliktem — ustal miejsce wcześniej',
-      'W bloku sprawdź, czy wspólnota zezwala na montaż na elewacji',
-    ],
-    template:
-      'Lokal: [mieszkanie / dom], powierzchnia [___] m².\n' +
-      'Pomieszczenia do schłodzenia: [np. salon 30 m² okna na południe, sypialnia 14 m²].\n' +
-      'Rodzaj: [split / multi-split / proszę o propozycję].\n' +
-      'Jednostka zewnętrzna: [balkon / elewacja / grunt], odległość ok. [___] m.\n' +
-      'Stan: [remont, można schować instalację / mieszkanie wykończone].\n' +
-      'W zakresie proszę ująć: przebicia, skropliny, uruchomienie, instruktaż.\n' +
-      'Termin: [___].',
-  },
-
-  'rekuperacja': {
-    measure: [
-      'Powierzchnia domu i liczba pomieszczeń',
-      'Liczba nawiewów i wywiewów albo liczba pomieszczeń do podłączenia',
-      'Wysokość pomieszczeń i miejsce na rozprowadzenie kanałów',
-      'Miejsce na centralę: kotłownia, poddasze, garaż',
-    ],
-    photo: [
-      'Pomieszczenie, w którym stanie centrala',
-      'Poddasze albo przestrzeń, gdzie pójdą kanały',
-      'Rzut domu z zaznaczonymi pomieszczeniami — nawet odręczny',
-      'Stan budowy: strop, sufity, instalacje',
-    ],
-    question: [
-      'Jaka wydajność centrali i z czego wynika',
-      'Czy projekt instalacji jest w cenie',
-      'Czy kanały będą izolowane i jak prowadzone',
-      'Czy w cenie są kratki, anemostaty, czerpnia i wyrzutnia',
-      'Czy po montażu wykonywana jest regulacja przepływów z pomiarem',
-    ],
-    warning: [
-      'Rekuperacja bez regulacji przepływów nie działa tak, jak powinna — dopytaj, czy pomiar jest w cenie',
-      'W gotowym domu koszt jest dużo wyższy niż na etapie budowy; jeśli budujesz, pytaj teraz',
-      'Nieizolowane kanały na nieogrzewanym poddaszu skraplają wodę — to musi być w ofercie',
-      'Sprawdź, jakie filtry i jak często trzeba je wymieniać oraz ile kosztują',
-    ],
-    template:
-      'Dom: powierzchnia [___] m², [parterowy / z poddaszem], [___] pomieszczeń.\n' +
-      'Etap: [stan surowy / dom wykończony / remont generalny].\n' +
-      'Miejsce na centralę: [kotłownia / poddasze / garaż].\n' +
-      'Rozprowadzenie: [kanały sztywne / system rurowy / proszę o propozycję].\n' +
-      'Proszę ująć: projekt, izolację kanałów, kratki, regulację przepływów z pomiarem.\n' +
-      'Termin: [___].',
-  },
-
-  'ogrzewanie-podlogowe': {
-    measure: [
-      'Powierzchnia, pod którą ma iść podłogówka — osobno dla każdego pomieszczenia',
-      'Liczba pętli albo liczba pomieszczeń',
-      'Grubość warstwy, jaka została do wylewki',
-      'Rodzaj planowanej podłogi: płytki, panele, deska',
-    ],
-    photo: [
-      'Pomieszczenia w obecnym stanie, przed wylewką',
-      'Miejsce na rozdzielacz',
-      'Istniejące instalacje w podłodze',
-      'Źródło ciepła, które będzie zasilać podłogówkę',
-    ],
-    question: [
-      'Jaki rozstaw rur i czy jest liczony osobno dla łazienki',
-      'Czy rozdzielacz, siłowniki i sterowanie są w cenie',
-      'Czy w cenie jest próba ciśnieniowa i protokół',
-      'Czy wylewka jest w zakresie, czy to osobny wykonawca',
-      'Czy podłogówka będzie współpracować z planowanym źródłem ciepła',
-    ],
-    warning: [
-      'Podłogówka pod panelami wymaga innego rozstawu niż pod płytkami — powiedz, co będzie na wierzchu',
-      'Bez próby ciśnieniowej przed wylewką ryzykujesz kuciem gotowej podłogi',
-      'Sterowanie strefowe bywa osobną pozycją i potrafi kosztować tyle, co rury',
-      'Ustal, kto odpowiada za szkodę, jeśli wylewka uszkodzi rury — wykonawca rur czy wylewki',
-    ],
-    template:
-      'Obiekt: [dom / mieszkanie], powierzchnia podłogówki [___] m².\n' +
-      'Pomieszczenia: [np. salon 30 m², kuchnia 12 m², łazienka 8 m²].\n' +
-      'Źródło ciepła: [pompa ciepła / kocioł gazowy / jeszcze wybieram].\n' +
-      'Na podłodze będzie: [płytki / panele / deska].\n' +
-      'Etap: [przed wylewką / do ustalenia].\n' +
-      'Proszę ująć: rozdzielacz, sterowanie, próbę ciśnieniową z protokołem.\n' +
-      'Termin: [___].',
-  },
-
-  'okna-montaz': {
+  'okna-drzwi-bramy': {
     measure: [
       'Każdy otwór osobno: szerokość × wysokość w świetle muru',
       'Strona otwierania i położenie klamki',
@@ -937,4 +777,5 @@ module.exports = {
       'Dostęp z zewnątrz: [z ziemi / potrzebne rusztowanie / podnośnik].\n' +
       'Termin: [___].',
   },
+
 };

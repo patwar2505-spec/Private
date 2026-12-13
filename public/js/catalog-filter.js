@@ -1,9 +1,10 @@
 /**
  * Wyszukiwarka w katalogu kategorii.
  *
- * Branża budowlana to ponad sto rodzajów prac. Zamiast zmuszać do przewijania
- * całej listy, filtrujemy ją na żywo po nazwie kategorii i działu. Wpisanie
- * "pompa", "okna" albo "prad" ma od razu pokazać to, czego klient szuka.
+ * Katalog jest krótki, ale i tak szybciej jest wpisać niż szukać wzrokiem.
+ * Filtrujemy listę na żywo po nazwie kategorii, nazwie działu i po słowach,
+ * którymi klient naprawdę szuka. Wpisanie "pompa", "okna", "prad" albo
+ * "wallbox" ma od razu pokazać to, o co chodzi.
  *
  * Działa wyłącznie na tym, co i tak jest na stronie — bez wyszukiwarki
  * wszystko pozostaje widoczne i klikalne.
@@ -24,9 +25,20 @@
       .replace(/[̀-ͯ]/g, '')
       .replace(/ł/g, 'l');
 
+  // Liczymy kategorie, nie kafelki: ta sama kategoria bywa i w skrótach, i w dziale.
+  const key = (el) => el.getAttribute('href') || el.getAttribute('data-cat-name') || '';
+
+  function plural(n) {
+    if (n === 1) return '1 pasująca kategoria';
+    const d = n % 10;
+    const t = n % 100;
+    if (d >= 2 && d <= 4 && (t < 12 || t > 14)) return `${n} pasujące kategorie`;
+    return `${n} pasujących kategorii`;
+  }
+
   function apply() {
     const q = norm(input.value.trim());
-    let visible = 0;
+    const found = new Set();
 
     groups.forEach((group) => {
       const groupName = norm(group.getAttribute('data-cat-group'));
@@ -36,19 +48,18 @@
       group.querySelectorAll('[data-cat-name]').forEach((item) => {
         const hit = !q || groupHit || norm(item.getAttribute('data-cat-name')).includes(q);
         item.hidden = !hit;
-        if (hit) shown += 1;
+        if (hit) { shown += 1; found.add(key(item)); }
       });
 
       group.hidden = shown === 0;
-      visible += shown;
 
       // Przy szukaniu rozwijamy dział, żeby trafienie nie zostało schowane.
       if (group.tagName === 'DETAILS') group.open = q ? shown > 0 : group.hasAttribute('data-open-default');
     });
 
-    if (empty) empty.hidden = visible > 0;
+    if (empty) empty.hidden = found.size > 0;
     if (counter) {
-      counter.textContent = q ? `${visible} pasujących` : '';
+      counter.textContent = q ? plural(found.size) : '';
       counter.hidden = !q;
     }
   }

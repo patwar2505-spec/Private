@@ -78,29 +78,37 @@ tests/e2e.js             testy warunków odbioru
 
 ## Zakres: cała budowlanka w jednym katalogu
 
-**13 działów, 130 rodzajów prac** — od wykopu i fundamentów, przez stan surowy, dach, elewację,
-stolarkę i wykończenia, po zagospodarowanie terenu, drobne usługi i dokumentację.
+**7 działów, 49 rodzajów prac** — od wykopu i fundamentów, przez stan surowy, dach, elewację
+i wykończenia, po instalacje, zagospodarowanie terenu i drobne usługi.
 
-Instalacje dostały osobne działy, bo hydraulik, elektryk i firma od fotowoltaiki to trzy różne zawody:
+Katalog jest celowo krótki. Lepiej mniej kategorii niż bałagan: nietypowa robota wchodzi
+w najbliższy dział, a o szczegółach i tak decyduje opis klienta i pytania w formularzu.
+Dlatego nie ma osobnych gałęzi na każdą odmianę jednej pracy — zamiast tego każda kategoria
+ma komplet słów, którymi klient naprawdę szuka („wallbox”, „velux”, „kontener na gruz”,
+„czyste powietrze”), więc wyszukiwarka i tak trafia we właściwe miejsce.
 
-| Dział | Przykładowe kategorie |
+Instalacje są rozbite na fachy, bo hydraulik, elektryk i firma od fotowoltaiki to trzy różne zawody:
+
+| Dział | Kategorie |
 |---|---|
-| Instalacje elektryczne (10) | nowa instalacja, wymiana, rozdzielnice, oświetlenie, pomiary i protokoły, przyłącze energetyczne, ładowarki EV, awarie |
-| Instalacje wodne i grzewcze (16) | wod-kan, biały montaż, CO i grzejniki, podłogówka, kotły gazowe, pompy ciepła, pellet, kominki, gaz, przyłącza, szamba i oczyszczalnie, studnie, drenaż, awarie, udrażnianie |
-| Wentylacja i klimatyzacja (6) | wentylacja mechaniczna, rekuperacja, klimatyzacja, serwis klimy, wentylacja kuchni i garaży, czyszczenie kanałów |
-| Energia odnawialna (5) | fotowoltaika, magazyny energii, kolektory, audyt i termowizja, termomodernizacja |
-| Teletechnika i zabezpieczenia (7) | sieć LAN, alarmy, monitoring, domofony, smart home, anteny, systemy ppoż. |
+| Budowa od podstaw (6) | roboty ziemne, fundamenty, murowanie i stropy, stan surowy, wyburzenia, izolacje przeciwwilgociowe |
+| Dachy (6) | więźba, pokrycie, dachy płaskie i papa, rynny i obróbki, ocieplenie poddasza, remont i naprawa |
+| Elewacje i ocieplenia (5) | ocieplenie ścian, tynki elewacyjne, malowanie, okładziny, renowacja i czyszczenie |
+| Remonty i wykończenia (9) | remont pod klucz, gładzie, malowanie wnętrz, płytki, podłogi, wylewki, zabudowa g-k, łazienki, okna i drzwi |
+| Instalacje i przyłącza (10) | elektryka, wod-kan, ogrzewanie i kotły, pompy ciepła, fotowoltaika, gaz, wentylacja i klimatyzacja, teletechnika, przyłącza i szamba, awarie |
+| Prace wokół domu (7) | kostka brukowa, tarasy, ogrodzenia, altany i wiaty, ogród i nawadnianie, odwodnienia, wycinka drzew |
+| Drobne prace (6) | montaż mebli i AGD, wieszanie, drobna hydraulika, drobna elektryka, naprawy i poprawki, sprzątanie i wywóz gruzu |
 
-Każda ze 130 podkategorii ma **własne pytania w formularzu** (364 pola) i **własne podpowiedzi**
-(483 wpisy, z dziedziczeniem po dziale). Fotowoltaika pyta o roczne zużycie prądu z rachunku,
-pompa ciepła o obecne źródło ciepła i rodzaj grzejników, klimatyzacja o odległość jednostki zewnętrznej.
+Każda z 49 podkategorii ma **własne pytania w formularzu** (168 pól) i **własne podpowiedzi**
+(378 wpisów, z dziedziczeniem po dziale). Fotowoltaika pyta o roczne zużycie prądu z rachunku,
+pompa ciepła o obecne źródło ciepła i rodzaj grzejników, ogrodzenie o metry bieżące i liczbę bram.
 
-**Żeby sto kategorii pozostało czytelne:**
+**Żeby wybór kategorii był szybki:**
 
 - działy zwinięte do nagłówków z licznikiem — widać całość na jednym ekranie;
 - wyszukiwarka działająca też na słowach, którymi klient naprawdę szuka: „prąd” znajduje elektrykę
-  i fotowoltaikę, „hydraulik” instalacje wodne, „kafelki” płytki, „czyste powietrze” pompy ciepła
-  i termomodernizację, „ikea” montaż mebli, „przecieka” remont dachu;
+  i fotowoltaikę, „hydraulik” wod-kan, „kafelki” płytki, „czyste powietrze” pompy ciepła
+  i ocieplenie, „ikea” montaż mebli, „przecieka” remont dachu;
 - wyszukiwarka ignoruje polskie znaki, więc „pompa ciepla” działa tak samo jak „pompa ciepła”;
 - rząd skrótów do najczęściej wybieranych prac;
 - ta sama wyszukiwarka przy wyborze specjalizacji wykonawcy i kategorii hurtowni.

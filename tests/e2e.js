@@ -64,10 +64,10 @@ async function login(email, password = 'demo1234') {
   const catRes = await klient.req('/klient/nowe');
   check('Klient otwiera wybór kategorii', catRes.status === 200);
 
-  // Kategoria "Izolacja i ocieplenie"
+  // Kategoria "Ocieplenie ścian"
   const formPage = await klient.req('/klient/nowe?kategoria=' + encodeURIComponent(await (async () => {
     const r = await klient.req('/klient/nowe');
-    const m = r.text.match(/kategoria=(\d+)">Izolacja i ocieplenie/);
+    const m = r.text.match(/kategoria=(\d+)">Ocieplenie ścian/);
     return m ? m[1] : '1';
   })()));
   check('Formularz dopasowuje pytania do kategorii', /Powierzchnia ścian/.test(formPage.text), 'brak pola z m² ścian');
@@ -460,19 +460,22 @@ async function login(email, password = 'demo1234') {
   // --- Katalog obejmuje całą budowlankę, z instalacjami na czele ---
   const catalog = await klient.req('/klient/nowe');
   const departments = [
-    'Budowa od podstaw', 'Dachy', 'Elewacje i ocieplenia', 'Stolarka i ślusarka',
-    'Remonty i wykończenia', 'Instalacje elektryczne', 'Instalacje wodne i grzewcze',
-    'Wentylacja i klimatyzacja', 'Energia odnawialna', 'Teletechnika i zabezpieczenia',
-    'Prace wokół domu', 'Drobne prace i usługi', 'Dokumentacja i nadzór',
+    'Budowa od podstaw', 'Dachy', 'Elewacje i ocieplenia', 'Remonty i wykończenia',
+    'Instalacje i przyłącza', 'Prace wokół domu', 'Drobne prace',
   ];
   const missingDept = departments.filter((d) => !catalog.text.includes(d));
-  check('Katalog pokrywa całą budowlankę — 13 działów', !missingDept.length, missingDept.join(', '));
+  check('Katalog pokrywa całą budowlankę — 7 działów', !missingDept.length, missingDept.join(', '));
 
-  const trades = ['Fotowoltaika', 'Pompy ciepła', 'Klimatyzacja', 'Rekuperacja', 'Ogrzewanie podłogowe',
-    'Instalacja gazowa', 'Przyłącze energetyczne', 'Szamba i oczyszczalnie', 'Monitoring i kamery',
-    'Studnie i pompy głębinowe', 'Ładowarki do aut elektrycznych', 'Inteligentny dom'];
+  // Instalacje to osobne fachy, ale bez dzielenia włosa na czworo.
+  const trades = ['Elektryka', 'Wod-kan i hydraulika', 'Ogrzewanie, kotły i podłogówka',
+    'Pompy ciepła', 'Fotowoltaika', 'Instalacja gazowa', 'Wentylacja i klimatyzacja',
+    'Teletechnika', 'Przyłącza, szamba i studnie', 'Awarie i usuwanie usterek'];
   const missingTrade = trades.filter((t) => !catalog.text.includes(t));
   check('Instalacje mają własne kategorie, nie jeden worek', !missingTrade.length, missingTrade.join(', '));
+
+  // Katalog ma być krótki: nietypowa robota wchodzi w najbliższy dział, nie we własną kategorię.
+  const catCount = new Set([...catalog.text.matchAll(/kategoria=(\d+)"/g)].map((m) => m[1])).size;
+  check('Katalog jest krótki, bez bałaganu', catCount > 0 && catCount <= 60, `kategorii na stronie: ${catCount}`);
 
   check('Katalog ma wyszukiwarkę kategorii',
     /data-cat-search/.test(catalog.text) && /\/static\/js\/catalog-filter\.js/.test(catalog.text));
@@ -498,10 +501,10 @@ async function login(email, password = 'demo1234') {
     /Co jest teraz/.test(hpForm.text) && /Rodzaj grzejników/.test(hpForm.text));
 
   // Podkategoria bez własnych podpowiedzi dziedziczy je po dziale instalacyjnym.
-  const ladId = (catalog.text.match(/kategoria=(\d+)">Ładowarki do aut/) || [])[1];
-  const ladForm = await klient.req('/klient/nowe?kategoria=' + ladId);
-  check('Nowa podkategoria dziedziczy podpowiedzi po swoim dziale',
-    /Zmierz i podaj/.test(ladForm.text) && /protok/i.test(ladForm.text), `status ${ladForm.status}`);
+  const przylId = (catalog.text.match(/kategoria=(\d+)">Przyłącza, szamba i studnie/) || [])[1];
+  const przylForm = await klient.req('/klient/nowe?kategoria=' + przylId);
+  check('Podkategoria bez własnych podpowiedzi dziedziczy je po dziale',
+    /Zmierz i podaj/.test(przylForm.text) && /protok/i.test(przylForm.text), `status ${przylForm.status}`);
 
   // --- Szablony wycen: zapisana rozpiska jako podpowiedź przy kolejnej wycenie ---
   const myOffers = await wykonawca.req('/wykonawca/oferty');

@@ -29,13 +29,18 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Uprawnienia sprawdzane na serwerze przy każdej operacji, także przy bezpośrednim otwarciu linku lub pliku — pokryte testami.
 
 ## 3. Kategorie prac
-- **[G]** Katalog obejmuje całą budowlankę: **13 działów i 130 podkategorii**. Poza tym, czego wymagała
-  specyfikacja, doszły: stolarka i ślusarka, wentylacja i klimatyzacja, energia odnawialna,
-  teletechnika i zabezpieczenia oraz dokumentacja i nadzór.
-- **[G]** Instalacje mają osobne działy zamiast jednego worka — elektryczne (10 kategorii), wodne
-  i grzewcze (16), wentylacja i klimatyzacja (6), energia odnawialna (5), teletechnika (7). Hydraulik,
-  elektryk i firma od fotowoltaiki to trzy różne zawody i klient szuka ich osobno.
-- **[G]** Katalog materiałowy dla hurtowni rozbity analogicznie: 9 działów, 41 podkategorii.
+- **[G]** Katalog obejmuje całą budowlankę: **7 działów i 49 podkategorii** — budowa od podstaw,
+  dachy, elewacje i ocieplenia, remonty i wykończenia, instalacje i przyłącza, prace wokół domu,
+  drobne prace.
+- **[G]** Katalog jest celowo krótki. Lepiej mniej kategorii niż bałagan: nietypowa robota wchodzi
+  w najbliższy dział, a szczegóły i tak idą z opisu klienta. Zamiast setek gałęzi każda kategoria ma
+  komplet słów, którymi klient naprawdę szuka („wallbox”, „velux”, „kontener na gruz”), więc
+  wyszukiwarka i tak trafia we właściwe miejsce.
+- **[G]** Instalacje rozbite na fachy, nie wrzucone do jednego worka — elektryka, wod-kan, ogrzewanie
+  i kotły, pompy ciepła, fotowoltaika, gaz, wentylacja i klimatyzacja, teletechnika, przyłącza i szamba,
+  awarie. Hydraulik, elektryk i firma od fotowoltaiki to trzy różne zawody i klient szuka ich osobno.
+- **[G]** Katalog materiałowy dla hurtowni: 8 działów bez podkategorii — hurtownia i tak wycenia
+  pozycja po pozycji, więc głębsze drzewo tylko przeszkadzało.
 - **[G]** Administrator dodaje kategorie i podkategorie oraz je włącza i wyłącza.
 - **[G]** Osobne drzewo kategorii materiałowych dla hurtowni.
 - **[G]** Oznaczenie „Firma” / „Osoba prywatna” widoczne w katalogu, na profilu i przy ofercie.
@@ -45,9 +50,8 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Wybór kategorii, miejscowość, opis, zdjęcia, preferowany termin.
 - **[G]** Formularz dopasowany do kategorii: ogrodzenia pytają o metry bieżące, kostka o m², elektryka
   pozwala dołączyć rzut, fotowoltaika o roczne zużycie prądu z rachunku, pompa ciepła o obecne źródło
-  ciepła i rodzaj grzejników, klimatyzacja o odległość jednostki zewnętrznej. **364 pola w zasiewie,
-  każda ze 130 podkategorii ma własny zestaw pytań.**
-- **[G]** Wybór kategorii działa przy stu kategoriach: wyszukiwarka po nazwie i po słowach, którymi
+  ciepła i rodzaj grzejników. **168 pól w zasiewie, każda z 49 podkategorii ma własny zestaw pytań.**
+- **[G]** Wybór kategorii jest szybki: wyszukiwarka po nazwie i po słowach, którymi
   klient naprawdę szuka („prąd”, „hydraulik”, „kafelki”, „czyste powietrze”, „ikea”), skróty do
   najczęstszych prac oraz działy zwijane do nagłówków z licznikiem.
 - **[G]** Zapis szkicu i publikacja osobno.
@@ -121,8 +125,8 @@ Rzeczy, o które nie prosiłeś wprost, ale które wychodzą z problemu opisaneg
 („klient nie wie, co podać"):
 
 - **[G]** Podpowiedzi zależne od kategorii: co zmierzyć, jakie zdjęcia zrobić, o co zapytają wykonawcy,
-  na co uważać przy ofertach. 483 wpisy w bazie, edytowalne z panelu administratora, z dziedziczeniem
-  po kategorii nadrzędnej.
+  na co uważać przy ofertach. 378 wpisów w bazie, edytowalnych z panelu administratora,
+  z dziedziczeniem po kategorii nadrzędnej.
 - **[G]** Wzór opisu dla kategorii, wstawiany do formularza jednym kliknięciem.
 - **[G]** Miernik kompletności ogłoszenia z informacją, czego brakuje.
 - **[G]** Wyliczenia pomocnicze w formularzu: powierzchnia robót, zapas materiału, liczba przęseł.
