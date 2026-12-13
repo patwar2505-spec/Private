@@ -367,6 +367,21 @@ async function login(email, password = 'demo1234') {
   const tipAsClient = await klient.req('/admin/podpowiedzi');
   check('Klient nie ma dostępu do panelu podpowiedzi', tipAsClient.status === 403, `status ${tipAsClient.status}`);
 
+  // Sprzątamy po sobie, żeby kolejne uruchomienia nie zaśmiecały bazy demonstracyjnej.
+  let removed = { status: 0 };
+  for (let guard = 0; guard < 10; guard += 1) {
+    const panel = await admin.req('/admin/podpowiedzi?kategoria=' + form.category_id);
+    const at = panel.text.indexOf('Testowa podpowiedź z panelu administratora');
+    if (at === -1) break;
+    const id = (panel.text.slice(at).match(/\/admin\/podpowiedzi\/(\d+)\/usun/) || [])[1];
+    if (!id) break;
+    removed = await admin.req(`/admin/podpowiedzi/${id}/usun`, { method: 'POST', form: {} });
+  }
+  check('Administrator usuwa podpowiedź', removed.status === 302, `status ${removed.status}`);
+  const afterRemove = await klient.req('/klient/nowe?kategoria=' + form.category_id);
+  check('Usunięta podpowiedź znika klientowi',
+    !/Testowa podpowiedź z panelu administratora/.test(afterRemove.text));
+
   // Role: klient nie wchodzi do panelu wykonawcy i odwrotnie
   const roleCheck1 = await klient.req('/wykonawca');
   check('Klient nie ma dostępu do panelu wykonawcy', roleCheck1.status === 403, `status ${roleCheck1.status}`);
