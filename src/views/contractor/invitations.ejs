@@ -15,7 +15,7 @@
               <h3 style="margin-bottom:.25rem"><a href="/wykonawca/zlecenia/<%= r.listing_id %>">#<%= r.listing_id %> — <%= r.title %></a></h3>
               <div class="row small muted">
                 <span class="badge badge-brand"><%= r.category_path %></span>
-                <span><%= r.city %></span>
+                <span><%= cityLabel(r.city) %></span>
                 <span class="badge <%= r.status === 'offered' ? 'badge-ok' : r.status === 'declined' ? 'badge-danger' : 'badge-warn' %>">
                   <%= r.status === 'offered' ? 'Oferta złożona' : r.status === 'declined' ? 'Odrzucone' : 'Nowe zaproszenie' %>
                 </span>

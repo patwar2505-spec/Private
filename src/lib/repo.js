@@ -146,7 +146,7 @@ const profileCategoryIds = (userId) =>
  *        'all'     — wszystkie aktualne, z opcjonalnymi filtrami ręcznymi
  */
 function listingsForProvider(user, opts = {}) {
-  const { kind = 'work', scope = 'matched', categoryId = null, city = null, maxKm = null } = opts;
+  const { kind = 'work', scope = 'matched', categoryId = null, city = null, maxKm = null, q = null } = opts;
 
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id);
   const myCats = profileCategoryIds(user.id);
@@ -183,6 +183,17 @@ function listingsForProvider(user, opts = {}) {
   });
 
   let out = enriched;
+
+  // Wyszukiwarka dziala na obu zakladkach - jak na kazdej tablicy ogloszen.
+  const phrase = (q || '').trim().toLowerCase();
+  if (phrase) {
+    out = out.filter((l) =>
+      [l.title, l.description, l.city, l.category_path, l.materials_list]
+        .filter(Boolean)
+        .some((t) => String(t).toLowerCase().includes(phrase))
+    );
+  }
+
   if (scope === 'matched') {
     out = out.filter((l) => l.matched);
   } else {

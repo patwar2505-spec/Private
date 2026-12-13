@@ -13,10 +13,10 @@
       </div>
       <div class="meter"><div class="meter-fill" data-meter-fill style="width:0%"></div></div>
       <div class="small muted" style="margin-top:.4rem" data-meter-hint>Im więcej szczegółów, tym dokładniejsze wyceny.</div>
+      <div class="small muted" style="margin-top:.4rem">Licznik nie blokuje wystawienia — możesz wysłać zlecenie na każdym poziomie.</div>
     </div>
   </div>
 
-  <% if (error) { %><div class="alert alert-err"><%= error %></div><% } %>
 
   <div class="grid grid-sidebar">
     <form class="stack" method="post" action="/klient/nowe" enctype="multipart/form-data" data-listing-form>
@@ -25,9 +25,10 @@
       <div class="card">
         <h2>Podstawowe informacje</h2>
         <div class="field">
-          <label for="title">Tytuł zlecenia</label>
-          <input id="title" type="text" name="title" value="<%= values.title || '' %>" required
+          <label for="title">Tytuł zlecenia <span class="small muted">— nieobowiązkowy</span></label>
+          <input id="title" type="text" name="title" value="<%= values.title || '' %>"
                  placeholder="np. Ocieplenie domu jednorodzinnego 160 m²" data-score="title">
+          <div class="field-hint">Zostaw puste, a wpiszemy „<%= category.name %> — Twoja miejscowość”.</div>
         </div>
         <div class="field">
           <div class="row-between" style="margin-bottom:.3rem">
@@ -43,11 +44,11 @@
         <div class="inline-fields inline-fields-2">
           <div class="field">
             <label for="city">Miejscowość</label>
-            <select id="city" name="city" required data-score="city" data-city>
+            <select id="city" name="city" data-score="city" data-city>
               <option value="">— wybierz —</option>
               <% cities.forEach((c) => { %><option value="<%= c.name %>" <%= values.city === c.name ? 'selected' : '' %>><%= c.name %></option><% }) %>
             </select>
-            <div class="field-hint">Na jej podstawie wykonawcy z okolicy zobaczą zlecenie.</div>
+            <div class="field-hint">Na jej podstawie wykonawcy z okolicy zobaczą zlecenie i odległość. Bez niej też wystawisz zlecenie.</div>
           </div>
           <div class="field">
             <label for="preferred_term">Preferowany termin</label>

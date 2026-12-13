@@ -9,40 +9,46 @@
     });
   }
 
+  const fmtPln = (v) =>
+    v.toLocaleString('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 });
+
+  function readNum(el) {
+    if (!el || el.value === '') return null;
+    const v = Number(String(el.value).replace(',', '.'));
+    return Number.isFinite(v) ? v : null;
+  }
+
+  /**
+   * Kalkulator tylko PODPOWIADA. Wyliczone liczby trafiają do placeholdera pola
+   * "Do zakupu" i "Wartość" — jeśli wystawiający wpisał tam własną liczbę,
+   * nie ruszamy jej. Jego arytmetyka jest ważniejsza od naszej.
+   */
   function recalc(tr) {
-    const num = (sel) => {
-      const el = tr.querySelector(sel);
-      if (!el || el.value === '') return null;
-      const v = Number(el.value);
-      return Number.isFinite(v) ? v : null;
-    };
-    const qty = num('[name="item_qty"]');
-    const waste = num('[name="item_waste"]');
-    const price = num('[name="item_price"]');
-    const buyCell = tr.querySelector('[data-buy]');
-    const totalCell = tr.querySelector('[data-total]');
-    if (buyCell) {
-      buyCell.textContent = qty !== null && waste !== null
-        ? (Math.round(qty * (1 + waste / 100) * 100) / 100).toLocaleString('pl-PL')
-        : '—';
+    const qty = readNum(tr.querySelector('[name="item_qty"]'));
+    const waste = readNum(tr.querySelector('[name="item_waste"]'));
+    const price = readNum(tr.querySelector('[name="item_price"]'));
+
+    const buyField = tr.querySelector('[data-buy]');
+    if (buyField) {
+      const suggested = qty !== null && waste !== null ? Math.round(qty * (1 + waste / 100) * 100) / 100 : null;
+      buyField.placeholder = suggested !== null ? String(suggested).replace('.', ',') : '—';
     }
-    if (totalCell) {
-      totalCell.textContent = qty !== null && price !== null
-        ? (Math.round(qty * price * 100) / 100).toLocaleString('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 })
-        : '—';
+    const totalField = tr.querySelector('[data-total]');
+    if (totalField) {
+      const suggested = qty !== null && price !== null ? Math.round(qty * price * 100) / 100 : null;
+      totalField.placeholder = suggested !== null ? String(suggested).replace('.', ',') : '—';
     }
+
+    // Suma liczy to, co faktycznie pójdzie do bazy: wpisana wartość albo podpowiedź.
     const sum = [...tr.closest('tbody').querySelectorAll('tr')].reduce((acc, row) => {
-      const q = row.querySelector('[name="item_qty"]');
-      const p = row.querySelector('[name="item_price"]');
-      if (!q || !p || q.value === '' || p.value === '') return acc;
-      return acc + Number(q.value) * Number(p.value);
+      const typed = readNum(row.querySelector('[data-total]'));
+      if (typed !== null) return acc + typed;
+      const q = readNum(row.querySelector('[name="item_qty"]'));
+      const p = readNum(row.querySelector('[name="item_price"]'));
+      return q !== null && p !== null ? acc + q * p : acc;
     }, 0);
     const sumCell = document.querySelector('[data-sum]');
-    if (sumCell) {
-      sumCell.textContent = sum > 0
-        ? sum.toLocaleString('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 })
-        : '—';
-    }
+    if (sumCell) sumCell.textContent = sum > 0 ? fmtPln(sum) : '—';
   }
 
   document.addEventListener('input', (e) => {
@@ -58,7 +64,7 @@
       const template = tbody.querySelector('tr[data-item-row]');
       const clone = template.cloneNode(true);
       clone.querySelectorAll('input').forEach((i) => { if (i.type !== 'checkbox') i.value = ''; else i.checked = false; });
-      clone.querySelectorAll('[data-buy],[data-total]').forEach((c) => { c.textContent = '—'; });
+      clone.querySelectorAll('[data-buy],[data-total]').forEach((c) => { c.placeholder = '—'; });
       tbody.appendChild(clone);
       renumber(tbody);
       return;

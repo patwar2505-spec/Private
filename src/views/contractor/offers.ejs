@@ -18,7 +18,7 @@
           <% rows.forEach((o) => { %>
             <tr>
               <td class="offer-number"><%= o.number %><% if (o.version > 1) { %><div class="small muted">wersja <%= o.version %></div><% } %></td>
-              <td><%= o.listing_title %><div class="small muted"><%= o.city %></div></td>
+              <td><%= o.listing_title %><div class="small muted"><%= cityLabel(o.city) %></div></td>
               <td><span class="badge <%= o.estimate_type === 'koncowa' ? 'badge-brand' : 'badge-accent' %>"><%= o.estimate_type %></span></td>
               <td>
                 <span class="badge <%= (OST[o.status] || ['badge'])[0] %>"><%= (OST[o.status] || ['', o.status])[1] %></span>

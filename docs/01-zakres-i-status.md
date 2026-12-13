@@ -2,10 +2,27 @@
 
 Legenda: **[G]** gotowe i przetestowane · **[C]** częściowo, działa w podstawowym zakresie · **[P]** poza tym etapem
 
+## 0. Zasada przekrojowa: nic nie blokuje wysłania
+
+Platforma ma działać jak giełda ogłoszeń — intuicyjnie i bez stawiania oporu. Podpowiedzi,
+kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapisu**:
+
+- **[G]** Zlecenie wychodzi bez tytułu, opisu, miejscowości, zdjęć i wymiarów. Brakujący tytuł
+  jest składany z kategorii i miejscowości, brak miejscowości opisany wprost („miejscowość nieokreślona”).
+- **[G]** Wycena wykonawcy wychodzi bez wybranego wariantu, bez ceny i bez rozpiski — klient
+  widzi wtedy „cena do ustalenia”, a wykonawca dosyła kwotę w kolejnej wersji oferty.
+- **[G]** Hurtownia może podać samą cenę kompletu zamiast rozpisywać pozycje; cena wpisana ręcznie
+  jest ważniejsza niż suma pozycji.
+- **[G]** Liczby wpisane przez oferenta mają pierwszeństwo przed naszym wzorem. Kolumny „Do zakupu”
+  i „Wartość” to pola do wpisania z szarą podpowiedzią (160 + 5% → 168, 160 × 90 → 14 400);
+  co wpisze wykonawca, to trafia do bazy i na wydruk — bez cichego poprawiania.
+- **[G]** Braki wracają po zapisie jako jedna szara podpowiedź (`alert-tip`), nigdy jako błąd.
+
 ## 2. Konta i uprawnienia
 - **[G]** Jedno konto = jedna rola. Rejestracja wybiera rolę, próba wejścia do cudzego panelu kończy się odmową (403).
 - **[G]** Klient: wyłącznie własne ogłoszenia i oferty do nich; katalog wykonawców; zapraszanie; porównanie; akceptacja; odrzucenie; opinie.
 - **[G]** Wykonawca: wszystkie wystawione zlecenia po zalogowaniu, z zakładką „dopasowane do mnie" wg kategorii i obszaru; zaproszenia, własne oferty i statusy, profil, galeria realizacji.
+- **[G]** Tablica zleceń ma wyszukiwarkę po treści (tytuł, opis, miejscowość, kategoria, lista materiałów), działającą na obu zakładkach.
 - **[G]** Hurtownia: wszystkie wystawione zapytania materiałowe, z zakładką „w moim obszarze"; własne wyceny i statusy, ustawienia.
 - **[G]** Administrator: kategorie, konta (blokada, usunięcie), moderacja ogłoszeń i opinii.
 - **[G]** Uprawnienia sprawdzane na serwerze przy każdej operacji, także przy bezpośrednim otwarciu linku lub pliku — pokryte testami.

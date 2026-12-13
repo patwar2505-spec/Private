@@ -2,8 +2,7 @@
 <div class="wrap stack">
   <div class="row small muted"><a href="/wykonawca/zlecenia/<%= listing.id %>">← Wróć do zlecenia</a></div>
   <h1><%= parentOffer ? 'Zaktualizowana wersja wyceny' : 'Nowa wycena' %></h1>
-  <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= listing.city %> · <%= listing.category_path %></div>
-  <% if (error) { %><div class="alert alert-err"><%= error %></div><% } %>
+  <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= cityLabel(listing.city) %> · <%= listing.category_path %></div>
   <% if (parentOffer) { %>
     <div class="alert alert-info">
       Wystawiasz nową wersję oferty <span class="offer-number"><%= parentOffer.number %></span>.
@@ -29,7 +28,11 @@
 
     <div class="card">
       <h2>Wariant wyceny</h2>
-      <p class="small muted">Możesz wycenić jeden wariant albo oba — wtedy każdy ma własną cenę i zakres.</p>
+      <p class="small muted">
+        Możesz wycenić jeden wariant albo oba — wtedy każdy ma własną cenę i zakres.
+        Nic tu nie jest wymagane: jeśli dopiero jedziesz na pomiar, zostaw cenę pustą i wyślij ofertę
+        z samym terminem. Klient zobaczy „cena do ustalenia”, a Ty dopiszesz kwotę w aktualizacji.
+      </p>
       <% Object.entries(variantLabels).filter(([k]) => k !== 'material_supply').forEach(([key, label]) => { %>
         <div style="margin-bottom:1rem">
           <div class="check">
@@ -39,7 +42,7 @@
           <div data-variant-box="<%= key %>" style="<%= key === 'labor_materials' ? '' : 'display:none' %>; padding-left:1.5rem">
             <div class="inline-fields inline-fields-2">
               <div class="field">
-                <label for="pmin_<%= key %>">Cena brutto (zł)</label>
+                <label for="pmin_<%= key %>">Cena brutto (zł) <span class="small muted">— możesz zostawić puste</span></label>
                 <input id="pmin_<%= key %>" type="number" step="0.01" min="0" name="price_min_<%= key %>">
               </div>
               <div class="field">
@@ -100,6 +103,11 @@
         Przykład przy ociepleniu: 180 m² ścian minus 20 m² otworów to 160 m² robót;
         160 m² izolacji plus 5% zapasu daje 168 m² do zakupu; 160 m² × 90 zł to 14 400 zł robocizny.
       </p>
+      <p class="small muted">
+        <strong>Kolumny „Do zakupu” i „Wartość” podpowiadamy na szaro, ale możesz je nadpisać.</strong>
+        Wpisana przez Ciebie liczba zostaje zapisana bez zmian — także wtedy, gdy nie zgadza się z naszym
+        mnożeniem. Rozpiska jest nieobowiązkowa: wycena wyjdzie również pusta albo z samą ceną.
+      </p>
 
       <div class="table-scroll">
         <table class="data">
@@ -135,9 +143,9 @@
                 <td><input type="number" step="any" min="0" name="item_qty"></td>
                 <td><input type="text" name="item_unit" placeholder="m²"></td>
                 <td><input type="number" step="any" min="0" name="item_waste"></td>
-                <td class="num" data-buy>—</td>
+                <td><input class="calc" type="number" step="any" min="0" name="item_buy" data-buy placeholder="—"></td>
                 <td><input type="number" step="0.01" min="0" name="item_price"></td>
-                <td class="num" data-total>—</td>
+                <td><input class="calc" type="number" step="0.01" min="0" name="item_total" data-total placeholder="—"></td>
                 <td>
                   <input type="text" name="item_assumptions" placeholder="np. 180 m² minus 20 m² otworów">
                   <div class="check small" style="margin-top:.3rem">
@@ -151,9 +159,9 @@
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="9" class="strong">Suma pozycji z ilością i stawką</td>
+              <td colspan="9" class="strong">Suma pozycji</td>
               <td class="num"><strong data-sum>—</strong></td>
-              <td colspan="2" class="small muted">Suma pomocnicza — cena oferty to pole wyżej.</td>
+              <td colspan="2" class="small muted">Suma pomocnicza, liczona z Twoich wartości. Cena oferty to pole wyżej.</td>
             </tr>
           </tfoot>
         </table>

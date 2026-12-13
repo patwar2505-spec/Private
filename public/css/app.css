@@ -187,6 +187,19 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 .alert-err    { background: var(--danger-soft); border-color: #f0cfcf; color: var(--danger); }
 .alert-info   { background: var(--brand-soft); border-color: #cfe2ee; color: var(--brand-dark); }
 .alert-warn   { background: var(--warn-soft); border-color: #f0dcb4; color: var(--warn); }
+/* Podpowiedz po fakcie - nigdy nie jest bledem, tylko sugestia. */
+.alert-tip    { background: #fbfcfd; border-color: var(--line); color: var(--ink-2); }
+
+/* ---------- Wyszukiwarka tablicy zlecen ---------- */
+.searchbar { display: flex; gap: .5rem; margin-bottom: 1rem; }
+.searchbar input[type="search"] { flex: 1; min-width: 0; margin: 0; }
+.searchbar .btn { flex: none; }
+
+/* Pole z podpowiedziana liczba: placeholder jest sugestia, wpisana liczba wygrywa. */
+table.data input.calc { text-align: right; font-variant-numeric: tabular-nums; background: #fbfcfd; }
+table.data input.calc::placeholder { color: var(--ink-3); font-style: italic; }
+table.data input.calc:not(:placeholder-shown) { background: #fff; font-weight: 600; }
+.alert-tip .muted { color: var(--ink-3); }
 
 /* ---------- Elementy domenowe ---------- */
 .price { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }

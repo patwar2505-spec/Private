@@ -11,9 +11,9 @@
   };
   const VL = { labor_materials: 'z materiałami', labor_only: 'sama robocizna', material_supply: 'materiały z dostawą' };
   const priceOf = (o) => {
-    if (!o.variants || !o.variants.length) return '—';
+    if (!o.variants || !o.variants.length) return 'Cena do ustalenia';
     const v = o.variants[0];
-    return v.is_range && v.price_max ? `${fmtPrice(v.price_min)} – ${fmtPrice(v.price_max)}` : fmtPrice(v.price_min);
+    return v.is_range && v.price_max ? `${fmtPrice(v.price_min)} – ${fmtPrice(v.price_max)}` : priceOrTbd(v.price_min);
   };
 %>
 <div class="wrap stack">
@@ -27,7 +27,7 @@
         <div class="row small">
           <span class="badge <%= (ST[listing.status] || ['badge'])[0] %>"><%= (ST[listing.status] || ['', listing.status])[1] %></span>
           <span class="badge badge-brand"><%= listing.category_path %></span>
-          <span class="muted"><%= listing.city %></span>
+          <span class="muted"><%= cityLabel(listing.city) %></span>
           <% if (listing.needs_measurement) { %><span class="badge badge-warn">Nie znam wymiarów — potrzebuję pomiaru</span><% } %>
         </div>
       </div>
@@ -228,7 +228,7 @@
                 <tr>
                   <td><a href="/wykonawcy/<%= i.contractor_id %>"><%= i.display_name %></a></td>
                   <td><%= i.entity_type === 'person' ? 'Osoba prywatna' : 'Firma' %></td>
-                  <td><%= i.city %></td>
+                  <td><%= cityLabel(i.city) %></td>
                   <td>
                     <span class="badge <%= i.status === 'offered' ? 'badge-ok' : i.status === 'declined' ? 'badge-danger' : 'badge-warn' %>">
                       <%= i.status === 'offered' ? 'Złożył ofertę' : i.status === 'declined' ? 'Odrzucił zaproszenie' : 'Wysłane' %>

@@ -35,9 +35,17 @@ app.use((req, res, next) => {
   res.locals.unread = req.user ? unreadCount(req.user.id) : 0;
   res.locals.flash = req.query.ok || null;
   res.locals.flashError = req.query.err || null;
+  // Podpowiedz po fakcie: operacja sie udala, ale cos warto uzupelnic.
+  res.locals.flashTip = req.query.tip || null;
   res.locals.fmtPrice = (v) =>
     v === null || v === undefined || v === '' ? '—'
       : new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', maximumFractionDigits: 0 }).format(v);
+  // Brak ceny to dopuszczalny stan oferty ("przyjadę, zmierzę i podam"),
+  // wiec nie pokazujemy myslnika, tylko czytelna informacje dla klienta.
+  // Miejscowosc jest nieobowiazkowa przy wystawianiu zlecenia.
+  res.locals.cityLabel = (c) => (c && String(c).trim() ? c : 'miejscowość nieokreślona');
+  res.locals.priceOrTbd = (v) =>
+    v === null || v === undefined || v === '' ? 'Cena do ustalenia' : res.locals.fmtPrice(v);
   res.locals.fmtNum = (v) =>
     v === null || v === undefined || v === '' ? '—' : new Intl.NumberFormat('pl-PL').format(v);
   res.locals.fmtDate = (v) => (v ? String(v).slice(0, 16).replace('T', ' ') : '—');

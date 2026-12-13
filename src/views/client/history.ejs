@@ -14,7 +14,7 @@
           <% rows.forEach((o) => { %>
             <tr>
               <td class="offer-number"><%= o.number %></td>
-              <td><%= o.listing_title %><div class="small muted"><%= o.city %></div></td>
+              <td><%= o.listing_title %><div class="small muted"><%= cityLabel(o.city) %></div></td>
               <td><%= o.offerer_label %></td>
               <td><%= o.offer_kind === 'material' ? 'Materiały' : 'Prace' %></td>
               <td>

@@ -10,6 +10,29 @@ const repo = require('../lib/repo');
 const router = express.Router();
 router.use(requireRole('client'));
 
+/**
+ * Tytul nie jest wymagany. Jesli klient go nie wpisze, skladamy go z kategorii
+ * i miejscowosci - lepsze to niz blokowanie wystawienia zlecenia.
+ */
+function autoTitle(category, city) {
+  return city ? `${category.name} — ${city.name}` : category.name;
+}
+
+/**
+ * Braki w ogloszeniu NIE blokuja wystawienia. Zbieramy je jako jedna delikatna
+ * podpowiedz pokazywana juz na gotowym ogloszeniu.
+ */
+function listingHints({ city, autoTitled, photoCount, answered, fieldCount, hasDescription }) {
+  const h = [];
+  if (!city) h.push('wybierz miejscowość, a zlecenie trafi do wykonawców z okolicy i zobaczą odległość');
+  if (autoTitled) h.push('tytuł nadaliśmy automatycznie — własny przyciąga więcej wycen');
+  if (!photoCount) h.push('dodaj choćby jedno zdjęcie — wykonawcy wyceniają je chętniej');
+  if (!hasDescription) h.push('krótki opis własnymi słowami pomaga wykonawcy zrozumieć zakres');
+  if (fieldCount && answered < Math.ceil(fieldCount / 2))
+    h.push('część pytań została pusta — wykonawca dopyta albo przyjedzie na pomiar');
+  return h;
+}
+
 const REJECT_REASONS = [
   'Cena przekracza mój budżet',
   'Termin mi nie odpowiada',
@@ -69,7 +92,6 @@ router.get('/nowe', (req, res) => {
     tips: repo.tipsFor(category.id),
     cities: db.prepare('SELECT * FROM cities ORDER BY name').all(),
     values: {},
-    error: null,
   });
 });
 
@@ -77,22 +99,16 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
   const category = db.prepare('SELECT * FROM categories WHERE id = ?').get(req.body.category_id);
   if (!category) return res.redirect('/klient/nowe');
   const fields = repo.fieldsFor(category.id);
-  const cities = db.prepare('SELECT * FROM cities ORDER BY name').all();
 
-  const fail = (error) =>
-    res.status(400).render('client/new-listing', {
-      title: 'Dodaj zlecenie', category, category_path: repo.categoryPath(category.id),
-      fields, tips: repo.tipsFor(category.id), cities, values: req.body, error,
-    });
-
-  const title = (req.body.title || '').trim();
-  if (title.length < 5) return fail('Podaj tytuł zlecenia (minimum 5 znaków).');
+  // Nic tutaj nie blokuje wystawienia. Brakujace dane uzupelniamy sensownym
+  // domyslnym, a klient widzi delikatna podpowiedz juz na gotowym ogloszeniu.
   const city = db.prepare('SELECT * FROM cities WHERE name = ?').get(req.body.city);
-  if (!city) return fail('Wybierz miejscowość z listy.');
+  const title = (req.body.title || '').trim() || autoTitle(category, city);
 
   const publish = req.body.action === 'publish';
   const wantsMaterials = req.body.wants_materials ? 1 : 0;
 
+  let answered = 0;
   const listingId = db.transaction(() => {
     const info = db
       .prepare(
@@ -103,7 +119,8 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
       )
       .run(
         req.user.id, category.id, title, (req.body.description || '').trim() || null,
-        city.name, city.lat, city.lon, (req.body.address_private || '').trim() || null,
+        city ? city.name : '', city ? city.lat : null, city ? city.lon : null,
+        (req.body.address_private || '').trim() || null,
         (req.body.preferred_term || '').trim() || null,
         req.body.needs_measurement ? 1 : 0,
         wantsMaterials, (req.body.materials_list || '').trim() || null,
@@ -116,7 +133,10 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
     const insAnswer = db.prepare('INSERT INTO listing_answers (listing_id, field_id, value) VALUES (?, ?, ?)');
     for (const f of fields) {
       const v = req.body[`field_${f.id}`];
-      if (v !== undefined && String(v).trim() !== '') insAnswer.run(id, f.id, String(v).trim());
+      if (v !== undefined && String(v).trim() !== '') {
+        insAnswer.run(id, f.id, String(v).trim());
+        answered += 1;
+      }
     }
 
     const insPhoto = db.prepare(
@@ -127,6 +147,16 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
     return id;
   })();
 
+  const hints = listingHints({
+    city,
+    autoTitled: !(req.body.title || '').trim(),
+    photoCount: (req.files || []).length,
+    answered,
+    fieldCount: fields.length,
+    hasDescription: Boolean((req.body.description || '').trim()),
+  });
+  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ')) : '';
+
   if (publish) {
     const listing = repo.getListing(listingId);
     const n1 = notify.notifyNewListing(listing);
@@ -136,10 +166,13 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
         encodeURIComponent(
           `Zlecenie jest już wystawione i widoczne dla wykonawców. Powiadomienie dostało ${n1} z okolicy` +
             `${wantsMaterials ? ` i ${n2} hurtowni` : ''}.`
-        )
+        ) + tip
     );
   }
-  res.redirect(`/klient/zlecenia/${listingId}?ok=` + encodeURIComponent('Szkic zapisany. Możesz go opublikować, gdy będzie gotowy.'));
+  res.redirect(
+    `/klient/zlecenia/${listingId}?ok=` +
+      encodeURIComponent('Szkic zapisany. Możesz go opublikować, gdy będzie gotowy.') + tip
+  );
 });
 
 /**

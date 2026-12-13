@@ -2,8 +2,7 @@
 <div class="wrap stack">
   <div class="row small muted"><a href="/hurtownia/zapytania/<%= listing.id %>">← Wróć do zapytania</a></div>
   <h1><%= parentOffer ? 'Zaktualizowana wycena materiałów' : 'Wycena materiałów' %></h1>
-  <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= listing.city %></div>
-  <% if (error) { %><div class="alert alert-err"><%= error %></div><% } %>
+  <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= cityLabel(listing.city) %></div>
 
   <% if (listing.materials_list) { %>
     <div class="card card-tight"><strong class="small">Lista klienta</strong><p class="small" style="white-space:pre-wrap; margin:.4rem 0 0"><%= listing.materials_list %></p></div>
@@ -40,7 +39,7 @@
                 <td><input type="number" step="any" min="0" name="item_qty"></td>
                 <td><input type="text" name="item_unit" placeholder="m²"></td>
                 <td><input type="number" step="0.01" min="0" name="item_price"></td>
-                <td class="num" data-total>—</td>
+                <td><input class="calc" type="number" step="0.01" min="0" name="item_total" data-total placeholder="—"></td>
                 <td><input type="text" name="item_availability" placeholder="np. z magazynu, 3 dni"></td>
                 <td><input type="text" name="item_substitute" placeholder="np. EPS 80 w tej samej cenie"></td>
                 <td><button class="btn btn-sm btn-danger" type="button" data-del-row>×</button></td>
@@ -61,6 +60,15 @@
 
     <div class="card">
       <h2>Dostawa i warunki</h2>
+      <div class="field">
+        <label for="total_price">Cena łączna za komplet (zł)</label>
+        <input id="total_price" type="number" step="0.01" min="0" name="total_price"
+               placeholder="np. 9800 — zostaw puste, żeby policzyć z pozycji">
+        <p class="small muted">
+          Wpisana tutaj kwota jest ważniejsza niż suma pozycji — uwzględnia rabaty, pakiety i pozycje gratis.
+          Możesz też w ogóle nie rozpisywać pozycji i podać samą cenę kompletu.
+        </p>
+      </div>
       <div class="inline-fields inline-fields-2">
         <div class="field">
           <label for="delivery_cost">Koszt dostawy (zł)</label>

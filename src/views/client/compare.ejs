@@ -33,7 +33,7 @@
   <div class="row-between">
     <div>
       <h1 style="margin:0">Porównanie ofert</h1>
-      <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= listing.city %></div>
+      <div class="small muted">#<%= listing.id %> — <%= listing.title %> · <%= cityLabel(listing.city) %></div>
     </div>
     <div class="tabs" style="border:0; margin:0">
       <a href="/klient/zlecenia/<%= listing.id %>/porownanie?rodzaj=work" class="<%= kind === 'work' ? 'active' : '' %>">Wyceny prac</a>
@@ -65,7 +65,7 @@
                 <td>
                   <% o.variants.forEach((v) => { %>
                     <div class="price-sm">
-                      <%= v.is_range && v.price_max ? fmtPrice(v.price_min) + ' – ' + fmtPrice(v.price_max) : fmtPrice(v.price_min) %>
+                      <%= v.is_range && v.price_max ? fmtPrice(v.price_min) + ' – ' + fmtPrice(v.price_max) : priceOrTbd(v.price_min) %>
                     </div>
                     <div class="small muted"><%= VL[v.variant] || v.variant %></div>
                     <% const mark = variantMark(o, v); %>

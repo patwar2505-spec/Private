@@ -5,6 +5,7 @@ const { requireRole } = require('../lib/auth');
 const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
+const { parseItems, num, round2 } = require('../lib/items');
 const { formatArea } = require('../lib/geo');
 
 const router = express.Router();
@@ -38,6 +39,7 @@ router.get('/', (req, res) => {
     scope,
     city: req.query.miasto || null,
     maxKm: req.query.promien || null,
+    q: req.query.szukaj || null,
   });
 
   res.render('wholesaler/dashboard', {
@@ -46,7 +48,7 @@ router.get('/', (req, res) => {
     area: profile ? formatArea(profile.city, profile.radius_km) : null,
     listings,
     scope,
-    filters: { miasto: req.query.miasto || '', promien: req.query.promien || '' },
+    filters: { miasto: req.query.miasto || '', promien: req.query.promien || '', szukaj: req.query.szukaj || '' },
     matchedCount: repo.matchedCount(req.user, 'material'),
     totalCount: repo.listingsForProvider(req.user, { kind: 'material', scope: 'all' }).length,
     cities: db.prepare("SELECT DISTINCT city FROM listings WHERE wants_materials = 1 ORDER BY city").all().map((c) => c.city),
@@ -76,7 +78,6 @@ router.get('/zapytania/:id/wycena', (req, res) => {
     title: 'Wycena materiałów',
     listing: repo.listingWithDetails(listing.id),
     parentOffer: req.query.aktualizacja === '1' && existing ? existing : null,
-    error: null,
   });
 });
 
@@ -84,36 +85,21 @@ router.post('/zapytania/:id/wycena', (req, res) => {
   const listing = visibleRequestOr403(req, res);
   if (!listing) return;
 
-  const names = [].concat(req.body.item_name || []).filter((n) => String(n || '').trim());
-  if (!names.length) {
-    return res.status(400).render('wholesaler/offer-form', {
-      title: 'Wycena materiałów', listing: repo.listingWithDetails(listing.id), parentOffer: null,
-      error: 'Dodaj co najmniej jedną pozycję materiałową.',
-    });
-  }
-
+  // Wycena wychodzi zawsze — także bez rozpisanych pozycji. Hurtownia może podać
+  // samą cenę łączną ("komplet materiału na to zlecenie: 9 800 zł") i to wystarczy.
   const parentId = req.body.parent_offer_id ? Number(req.body.parent_offer_id) : null;
   const parent = parentId ? db.prepare('SELECT * FROM offers WHERE id = ? AND offerer_id = ?').get(parentId, req.user.id) : null;
   const number = parent ? `${parent.number.split('-')[0]}-w${(parent.version || 1) + 1}` : repo.nextOfferNumber('material');
 
-  const items = [];
-  [].concat(req.body.item_name || []).forEach((name, i) => {
-    if (!String(name || '').trim()) return;
-    const pick = (k) => { const a = [].concat(req.body[k] || []); const v = a[i]; return v === undefined || v === '' ? null : v; };
-    const qty = pick('item_qty') === null ? null : Number(pick('item_qty'));
-    const unitPrice = pick('item_price') === null ? null : Number(pick('item_price'));
-    items.push({
-      item_group: 'material', name: String(name).trim(), params: pick('item_params'),
-      qty, unit: pick('item_unit'), waste_pct: null, qty_to_buy: null,
-      unit_price: unitPrice,
-      total: qty !== null && unitPrice !== null ? Math.round(qty * unitPrice * 100) / 100 : null,
-      assumptions: pick('item_assumptions'), availability: pick('item_availability'),
-      substitute: pick('item_substitute'), tbd_after_measurement: 0, sort: i,
-    });
-  });
+  const items = parseItems(req.body, { group: 'material' });
 
-  const sum = items.reduce((a, it) => a + (it.total || 0), 0);
-  const deliveryCost = req.body.delivery_cost ? Number(req.body.delivery_cost) : null;
+  // Cena łączna wpisana ręcznie wygrywa z sumą pozycji — hurtownia wie lepiej,
+  // ile kosztuje komplet (rabaty, pakiety, pozycje gratis).
+  const itemsSum = items.reduce((a, it) => a + (it.total || 0), 0);
+  const typedTotal = num(req.body.total_price);
+  const deliveryCost = num(req.body.delivery_cost);
+  const sum = typedTotal !== null ? typedTotal : itemsSum;
+  const hasPrice = typedTotal !== null || itemsSum > 0;
 
   const offerId = db.transaction(() => {
     if (parent) db.prepare("UPDATE offers SET status='superseded' WHERE id = ?").run(parent.id);
@@ -137,7 +123,7 @@ router.post('/zapytania/:id/wycena', (req, res) => {
     const id = info.lastInsertRowid;
 
     db.prepare('INSERT INTO offer_variants (offer_id, variant, price_min, is_range, scope) VALUES (?, ?, ?, 0, ?)')
-      .run(id, 'material_supply', Math.round((sum + (deliveryCost || 0)) * 100) / 100, 'Materiały z dostawą');
+      .run(id, 'material_supply', hasPrice ? round2(sum + (deliveryCost || 0)) : null, 'Materiały z dostawą');
 
     const insItem = db.prepare(
       `INSERT INTO offer_items (offer_id, item_group, name, params, qty, unit, waste_pct, qty_to_buy,
@@ -153,7 +139,15 @@ router.post('/zapytania/:id/wycena', (req, res) => {
     listing.client_id, 'new_material_offer', 'Nowa wycena materiałów',
     `${listing.title} — oferta ${number}`, `/klient/oferty/${offerId}`
   );
-  res.redirect(`/hurtownia/oferty/${offerId}?ok=` + encodeURIComponent('Wycena materiałów wysłana do klienta.'));
+  const hints = [];
+  if (!hasPrice) hints.push('bez ceny klient zobaczy „cena do ustalenia” — dopisz ją w aktualizacji, gdy sprawdzisz stany');
+  if (!items.length && typedTotal !== null) hints.push('rozpisane pozycje pomagają klientowi porównać ofertę z inną hurtownią');
+  if (!(req.body.delivery_term || '').trim()) hints.push('termin dostawy bywa ważniejszy od ceny');
+  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ')) : '';
+
+  res.redirect(
+    `/hurtownia/oferty/${offerId}?ok=` + encodeURIComponent('Wycena materiałów wysłana do klienta.') + tip
+  );
 });
 
 router.get('/wyceny', (req, res) => {

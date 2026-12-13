@@ -375,6 +375,81 @@ async function login(email, password = 'demo1234') {
   const roleCheck3 = await wykonawca.req('/admin');
   check('Wykonawca nie ma dostępu do panelu administratora', roleCheck3.status === 403, `status ${roleCheck3.status}`);
 
+  // --- Nic nie blokuje wysłania: podpowiedzi są tylko pomocą ---
+  // Zlecenie bez tytułu, bez opisu, bez miejscowości i bez wymiarów musi wyjść.
+  const bare = await klient.req('/klient/nowe', {
+    method: 'POST',
+    form: { category_id: form.category_id, action: 'publish', wants_materials: '1' },
+  });
+  check('Puste zlecenie też się wystawia (bez tytułu i miejscowości)',
+    bare.status === 302 && /\/klient\/zlecenia\/\d+/.test(bare.location || ''), `status ${bare.status}`);
+  const bareId = Number((bare.location || '').match(/zlecenia\/(\d+)/)[1]);
+  check('Braki wracają w adresie jako podpowiedź', /tip=/.test(bare.location || ''), bare.location);
+  const bareView = await klient.req(`/klient/zlecenia/${bareId}`);
+  const bareH1 = (bareView.text.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '';
+  check('Pustemu zleceniu nadajemy tytuł automatycznie',
+    bareView.status === 200 && bareH1.trim().length > 3, `h1: "${bareH1.trim()}"`);
+  const tipShown = await klient.req(`/klient/zlecenia/${bareId}?tip=test`);
+  check('Braki pokazujemy jako podpowiedź, nie jako błąd',
+    /alert-tip/.test(tipShown.text) && !/alert-err/.test(tipShown.text));
+  check('Brak miejscowości jest opisany, a nie pusty', /miejscowość nieokreślona/.test(bareView.text));
+
+  // Wycena bez wariantu, bez ceny i bez rozpiski musi wyjść.
+  const bareQuote = await wykonawca.req(`/wykonawca/zlecenia/${bareId}/wycena`, {
+    method: 'POST',
+    form: { estimate_type: 'orientacyjna', term: 'po oględzinach' },
+  });
+  check('Wycena bez ceny i bez rozpiski też wychodzi',
+    bareQuote.status === 302 && /\/wykonawca\/oferty\/\d+/.test(bareQuote.location || ''), `status ${bareQuote.status}`);
+  const bareOfferId = Number((bareQuote.location || '').match(/oferty\/(\d+)/)[1]);
+  const bareOfferView = await klient.req(`/klient/oferty/${bareOfferId}`);
+  check('Klient widzi „cena do ustalenia” zamiast pustki',
+    bareOfferView.status === 200 && /Cena do ustalenia/.test(bareOfferView.text), `status ${bareOfferView.status}`);
+
+  // Własna arytmetyka wykonawcy wygrywa z naszym wzorem.
+  const ownMath = await dekarz.req(`/wykonawca/zlecenia/${bareId}/wycena`, {
+    method: 'POST',
+    form: {
+      estimate_type: 'orientacyjna',
+      variant: ['labor_only'],
+      price_min_labor_only: '15000',
+      item_name: ['Robocizna ryczałtem'],
+      item_qty: ['160'],
+      item_unit: ['m²'],
+      item_price: ['90'],
+      item_total: ['15000'],   // 160 × 90 = 14 400, ale wykonawca liczy ryczałtem
+      item_waste: ['5'],
+      item_buy: ['170'],       // 160 + 5% = 168, ale wykonawca kupuje pełne paczki
+    },
+  });
+  check('Wycena z własnymi liczbami wychodzi', ownMath.status === 302, `status ${ownMath.status}`);
+  const ownMathId = Number((ownMath.location || '').match(/oferty\/(\d+)/)[1]);
+  const ownMathView = await klient.req(`/klient/oferty/${ownMathId}`);
+  check('Wpisana wartość 15 000 zł nie została poprawiona na 14 400 zł',
+    /15\s*000/.test(ownMathView.text) && !/14\s*400/.test(ownMathView.text));
+  check('Wpisana ilość do zakupu 170 wygrywa z wyliczonym 168',
+    /\b170\b/.test(ownMathView.text) && !/\b168\b/.test(ownMathView.text));
+
+  // Hurtownia: sama cena łączna, bez rozpisywania pozycji.
+  const bareMaterial = await hurtownia.req(`/hurtownia/zapytania/${bareId}/wycena`, {
+    method: 'POST',
+    form: { estimate_type: 'orientacyjna', total_price: '9800', delivery_cost: '350' },
+  });
+  check('Hurtownia wycenia komplet bez rozpisywania pozycji',
+    bareMaterial.status === 302, `status ${bareMaterial.status}`);
+  const bareMaterialId = Number((bareMaterial.location || '').match(/oferty\/(\d+)/)[1]);
+  const bareMaterialView = await klient.req(`/klient/oferty/${bareMaterialId}`);
+  check('Cena łączna hurtowni trafia do oferty bez pozycji',
+    /10\s*150/.test(bareMaterialView.text), 'brak 9 800 + 350 zł');
+
+  // --- Tablica zleceń działa jak giełda: wyszukiwarka po treści ---
+  const found = await wykonawca.req('/wykonawca?widok=wszystkie&szukaj=' + encodeURIComponent('ocieplenie'));
+  check('Wyszukiwarka znajduje zlecenia po treści',
+    found.status === 200 && /wykonawca\/zlecenia\//.test(found.text), `status ${found.status}`);
+  const notFound = await wykonawca.req('/wykonawca?widok=wszystkie&szukaj=' + encodeURIComponent('kajakarstwo'));
+  check('Wyszukiwarka bez trafień tłumaczy, czego brakuje',
+    /Nic nie pasuje do/.test(notFound.text));
+
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);
   process.exit(fail ? 1 : 0);

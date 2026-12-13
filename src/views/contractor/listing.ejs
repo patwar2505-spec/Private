@@ -9,7 +9,7 @@
         <h1 style="margin-bottom:.25rem">#<%= listing.id %> — <%= listing.title %></h1>
         <div class="row small">
           <span class="badge badge-brand"><%= listing.category_path %></span>
-          <span class="muted"><%= listing.city %></span>
+          <span class="muted"><%= cityLabel(listing.city) %></span>
           <% if (listing.needs_measurement) { %><span class="badge badge-warn">Klient nie zna wymiarów — potrzebny pomiar</span><% } %>
           <% if (invitation) { %><span class="badge badge-ok">Zaproszenie od klienta</span><% } %>
         </div>

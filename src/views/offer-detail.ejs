@@ -31,7 +31,7 @@
     <button class="btn btn-sm" type="button" onclick="window.print()">Drukuj / zapisz PDF</button>
   </div>
   <div class="print-only print-header">
-    <strong>Budujemy</strong> — oferta <%= offer.number %> do zlecenia #<%= listing.id %> „<%= listing.title %>”, <%= listing.city %>.
+    <strong>Budujemy</strong> — oferta <%= offer.number %> do zlecenia #<%= listing.id %> „<%= listing.title %>”, <%= cityLabel(listing.city) %>.
     Wydruk z dnia <%= new Date().toISOString().slice(0, 10) %>.
   </div>
 
@@ -76,10 +76,12 @@
             <% if (v.is_range && v.price_max) { %>
               <%= fmtPrice(v.price_min) %> – <%= fmtPrice(v.price_max) %>
             <% } else { %>
-              <%= fmtPrice(v.price_min) %>
+              <%= priceOrTbd(v.price_min) %>
             <% } %>
           </div>
-          <div class="small muted">cena brutto<%= v.is_range ? ' (widełki)' : '' %></div>
+          <div class="small muted">
+            <% if (v.price_min === null && !v.price_max) { %>wystawca poda cenę w aktualizacji oferty<% } else { %>cena brutto<%= v.is_range ? ' (widełki)' : '' %><% } %>
+          </div>
           <% if (v.scope) { %><p class="small" style="margin:.5rem 0 0"><%= v.scope %></p><% } %>
         </div>
       <% }) %>
@@ -113,6 +115,11 @@
       <div class="panel-body" style="padding-top:0">
         <% [['labor','Robocizna',labor],['material','Materiały',materials],['extra','Pozycje dodatkowe',extras]].forEach(([key,label,rows]) => { %>
           <% if (rows.length) { %>
+            <%
+              /* Kolumny zapasu pokazujemy wszedzie tam, gdzie wystawiajacy je wypelnil -
+                 takze przy robociznie. Nie narzucamy, gdzie zapas "wypada" liczyc. */
+              const showBuy = rows.some((r) => r.waste_pct !== null || r.qty_to_buy !== null);
+            %>
             <h3 style="margin-top:1.25rem"><%= label %></h3>
             <div class="table-scroll">
               <table class="data">
@@ -120,7 +127,7 @@
                   <tr>
                     <th>Pozycja</th>
                     <th class="num">Ilość</th>
-                    <% if (key === 'material') { %><th class="num">Zapas</th><th class="num">Do zakupu</th><% } %>
+                    <% if (showBuy) { %><th class="num">Zapas</th><th class="num">Do zakupu</th><% } %>
                     <th class="num">Stawka</th>
                     <th class="num">Wartość</th>
                   </tr>
@@ -137,7 +144,7 @@
                         <% if (it.tbd_after_measurement) { %><span class="badge badge-warn">Do ustalenia po pomiarze</span><% } %>
                       </td>
                       <td class="num"><%= fmtNum(it.qty) %> <span class="muted small"><%= it.unit || '' %></span></td>
-                      <% if (key === 'material') { %>
+                      <% if (showBuy) { %>
                         <td class="num"><%= it.waste_pct !== null ? it.waste_pct + '%' : '—' %></td>
                         <td class="num"><%= fmtNum(it.qty_to_buy) %></td>
                       <% } %>
@@ -150,7 +157,7 @@
                 <% if (sum > 0) { %>
                   <tfoot>
                     <tr>
-                      <td colspan="<%= key === 'material' ? 4 : 2 %>" class="strong">Razem — <%= label.toLowerCase() %></td>
+                      <td colspan="<%= showBuy ? 4 : 2 %>" class="strong">Razem — <%= label.toLowerCase() %></td>
                       <td class="num"></td>
                       <td class="num"><strong><%= fmtPrice(sum) %></strong></td>
                     </tr>

@@ -13,6 +13,16 @@
     <a class="btn" href="/hurtownia/profil">Ustawienia dostaw</a>
   </div>
 
+  <form class="searchbar" method="get" action="/hurtownia">
+    <% if (scope === 'all') { %><input type="hidden" name="widok" value="wszystkie"><% } %>
+    <input type="search" name="szukaj" value="<%= filters.szukaj %>"
+           placeholder="Szukaj: styropian, dachówka, Rybnik…" aria-label="Szukaj">
+    <button class="btn btn-primary" type="submit">Szukaj</button>
+    <% if (filters.szukaj) { %>
+      <a class="btn" href="/hurtownia<%= scope === 'all' ? '?widok=wszystkie' : '' %>">Wyczyść</a>
+    <% } %>
+  </form>
+
   <div class="tabs">
     <a href="/hurtownia" class="<%= scope === 'matched' ? 'active' : '' %>">
       W moim obszarze <span class="badge"><%= matchedCount %></span>
@@ -64,7 +74,7 @@
               <h3 style="margin-bottom:.25rem"><a href="/hurtownia/zapytania/<%= l.id %>">#<%= l.id %> — <%= l.title %></a></h3>
               <div class="row small muted">
                 <span class="badge badge-brand"><%= l.category_path %></span>
-                <span><%= l.city %></span>
+                <span><%= cityLabel(l.city) %></span>
                 <% if (l.distance_label) { %>
                   <span class="badge <%= l.in_area ? 'badge-ok' : '' %>"><%= l.distance_label %></span>
                 <% } %>

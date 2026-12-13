@@ -6,6 +6,7 @@ const { upload } = require('../lib/upload');
 const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
+const { parseItems } = require('../lib/items');
 const { formatArea } = require('../lib/geo');
 
 const router = express.Router();
@@ -47,6 +48,7 @@ router.get('/', (req, res) => {
     categoryId: req.query.kategoria || null,
     city: req.query.miasto || null,
     maxKm: req.query.promien || null,
+    q: req.query.szukaj || null,
   });
 
   res.render('contractor/dashboard', {
@@ -59,6 +61,7 @@ router.get('/', (req, res) => {
       kategoria: req.query.kategoria || '',
       miasto: req.query.miasto || '',
       promien: req.query.promien || '',
+      szukaj: req.query.szukaj || '',
     },
     matchedCount: repo.matchedCount(req.user, 'work'),
     totalCount: repo.listingsForProvider(req.user, { kind: 'work', scope: 'all' }).length,
@@ -124,62 +127,18 @@ router.get('/zlecenia/:id/wycena', (req, res) => {
     variantLabels: VARIANT_LABELS,
     gallery: db.prepare('SELECT * FROM photos WHERE gallery_user = ? AND is_hidden = 0 ORDER BY id DESC').all(req.user.id),
     parentOffer: req.query.aktualizacja === '1' && existing ? existing : null,
-    error: null,
   });
 });
-
-function parseItems(body) {
-  const names = [].concat(body.item_name || []);
-  const items = [];
-  names.forEach((name, i) => {
-    if (!String(name || '').trim()) return;
-    const pick = (key) => {
-      const arr = [].concat(body[key] || []);
-      const v = arr[i];
-      return v === undefined || v === '' ? null : v;
-    };
-    const qty = pick('item_qty') === null ? null : Number(pick('item_qty'));
-    const waste = pick('item_waste') === null ? null : Number(pick('item_waste'));
-    const unitPrice = pick('item_price') === null ? null : Number(pick('item_price'));
-    const tbd = [].concat(body.item_tbd || []).includes(String(i));
-    const qtyToBuy = qty !== null && waste !== null ? Math.round(qty * (1 + waste / 100) * 100) / 100 : null;
-    const total = qty !== null && unitPrice !== null ? Math.round(qty * unitPrice * 100) / 100 : null;
-    items.push({
-      item_group: pick('item_group') || 'labor',
-      name: String(name).trim(),
-      params: pick('item_params'),
-      qty, unit: pick('item_unit'), waste_pct: waste, qty_to_buy: qtyToBuy,
-      unit_price: unitPrice, total,
-      assumptions: pick('item_assumptions'),
-      availability: pick('item_availability'),
-      substitute: pick('item_substitute'),
-      tbd_after_measurement: tbd ? 1 : 0,
-      sort: i,
-    });
-  });
-  return items;
-}
 
 router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) => {
   const listing = visibleListingOr403(req, res);
   if (!listing) return;
 
-  const variantsWanted = [].concat(req.body.variant || []).filter((v) => VARIANT_LABELS[v]);
-  const fail = (error) =>
-    res.status(400).render('contractor/offer-form', {
-      title: 'Nowa wycena', listing: repo.listingWithDetails(listing.id), variantLabels: VARIANT_LABELS,
-      gallery: db.prepare('SELECT * FROM photos WHERE gallery_user = ? AND is_hidden = 0 ORDER BY id DESC').all(req.user.id),
-      parentOffer: null, error,
-    });
-
-  if (!variantsWanted.length) return fail('Wybierz co najmniej jeden wariant wyceny.');
-
-  // Walidacja cen per wariant — przy wariancie "sama robocizna" cena materiałów bywa nieznana,
-  // ale cena robocizny musi być podana albo oznaczona jako widełki.
-  for (const v of variantsWanted) {
-    const min = req.body[`price_min_${v}`];
-    if (!min && !req.body[`range_${v}`]) return fail(`Podaj cenę dla wariantu: ${VARIANT_LABELS[v]}.`);
-  }
+  // Wycena wychodzi zawsze. Brak wariantu lub brak ceny to nie błąd — wykonawca
+  // bywa na etapie "przyjadę, zmierzę i wtedy podam cenę". Braki pokazujemy potem
+  // jako podpowiedź, a klient widzi je na ofercie jako "cena do ustalenia".
+  const picked = [].concat(req.body.variant || []).filter((v) => VARIANT_LABELS[v]);
+  const variantsWanted = picked.length ? picked : ['labor_materials'];
 
   const parentId = req.body.parent_offer_id ? Number(req.body.parent_offer_id) : null;
   const parent = parentId
@@ -254,7 +213,18 @@ router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) 
     `${listing.title} — oferta ${number}`, `/klient/oferty/${offerId}`
   );
 
-  res.redirect(`/wykonawca/oferty/${offerId}?ok=` + encodeURIComponent(parent ? 'Zaktualizowana wersja wysłana do zatwierdzenia.' : 'Wycena wysłana do klienta.'));
+  const hints = [];
+  if (!picked.length) hints.push('wariant ustawiliśmy na „robocizna + materiał wykonawcy” — możesz go zmienić w aktualizacji');
+  if (!variantsWanted.some((v) => req.body[`price_min_${v}`] || req.body[`price_max_${v}`]))
+    hints.push('bez ceny klient zobaczy „cena do ustalenia” i nie porówna oferty z innymi');
+  if (!items.length) hints.push('rozpiska z ilościami i stawkami buduje zaufanie, ale nie jest obowiązkowa');
+  if (!(req.body.term || '').trim()) hints.push('termin realizacji to częste pierwsze pytanie klienta');
+  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ')) : '';
+
+  res.redirect(
+    `/wykonawca/oferty/${offerId}?ok=` +
+      encodeURIComponent(parent ? 'Zaktualizowana wersja wysłana do zatwierdzenia.' : 'Wycena wysłana do klienta.') + tip
+  );
 });
 
 // ---------- Moje wyceny ----------

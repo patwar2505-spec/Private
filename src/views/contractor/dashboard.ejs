@@ -20,6 +20,16 @@
     </div>
   <% } %>
 
+  <form class="searchbar" method="get" action="/wykonawca">
+    <% if (scope === 'all') { %><input type="hidden" name="widok" value="wszystkie"><% } %>
+    <input type="search" name="szukaj" value="<%= filters.szukaj %>"
+           placeholder="Szukaj: dach, łazienka, Rybnik, kostka brukowa…" aria-label="Szukaj">
+    <button class="btn btn-primary" type="submit">Szukaj</button>
+    <% if (filters.szukaj) { %>
+      <a class="btn" href="/wykonawca<%= scope === 'all' ? '?widok=wszystkie' : '' %>">Wyczyść</a>
+    <% } %>
+  </form>
+
   <div class="tabs">
     <a href="/wykonawca" class="<%= scope === 'matched' ? 'active' : '' %>">
       Dopasowane do mnie <span class="badge"><%= matchedCount %></span>
@@ -74,6 +84,9 @@
       <% if (scope === 'matched') { %>
         Brak zleceń pasujących do Twoich kategorii i obszaru.
         <div style="margin-top:.75rem"><a class="btn btn-primary" href="/wykonawca?widok=wszystkie">Zobacz wszystkie zlecenia</a></div>
+      <% } else if (filters.szukaj) { %>
+        Nic nie pasuje do „<%= filters.szukaj %>”.
+        <div style="margin-top:.75rem"><a class="btn btn-primary" href="/wykonawca?widok=wszystkie">Pokaż wszystkie zlecenia</a></div>
       <% } else { %>
         Nie ma aktualnie żadnych zleceń spełniających te filtry.
       <% } %>
@@ -87,7 +100,7 @@
               <h3 style="margin-bottom:.25rem"><a href="/wykonawca/zlecenia/<%= l.id %>">#<%= l.id %> — <%= l.title %></a></h3>
               <div class="row small muted">
                 <span class="badge badge-brand"><%= l.category_path %></span>
-                <span><%= l.city %></span>
+                <span><%= cityLabel(l.city) %></span>
                 <% if (l.distance_label) { %>
                   <span class="badge <%= l.in_area ? 'badge-ok' : '' %>"><%= l.distance_label %> od Ciebie</span>
                 <% } %>

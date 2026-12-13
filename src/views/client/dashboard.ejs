@@ -36,7 +36,7 @@
               <div class="row small muted">
                 <span class="badge <%= (ST[l.status] || ['badge'])[0] %>"><%= (ST[l.status] || ['', l.status])[1] %></span>
                 <span><%= l.category_path %></span>
-                <span>· <%= l.city %></span>
+                <span>· <%= cityLabel(l.city) %></span>
                 <% if (l.photo_count) { %><span>· <%= l.photo_count %> zdjęć</span><% } %>
                 <% if (l.needs_measurement) { %><span class="badge badge-warn">Potrzebny pomiar</span><% } %>
               </div>

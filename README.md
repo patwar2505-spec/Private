@@ -76,9 +76,33 @@ docs/                    dokumentacja, zrzuty ekranu, wycena
 tests/e2e.js             testy warunków odbioru
 ```
 
+## Zasada nadrzędna: podpowiedź nigdy nie blokuje
+
+Platforma działa jak giełda ogłoszeń — ma być szybka i nie ma prawa stanąć okoniem, gdy ktoś
+wypełni formularz inaczej, niż się spodziewamy. Dlatego:
+
+- **Zlecenie wystawisz bez tytułu, bez opisu, bez miejscowości i bez wymiarów.** Brakujący tytuł
+  składamy z kategorii i miejscowości, brak miejscowości opisujemy wprost. Braki wracają jako
+  jedna szara podpowiedź na gotowym ogłoszeniu, nie jako czerwony błąd przy wysyłaniu.
+- **Wycena wyjdzie bez ceny, bez wariantu i bez rozpiski.** Wykonawca, który dopiero jedzie na
+  pomiar, wysyła ofertę z samym terminem; klient widzi wtedy „cena do ustalenia”.
+- **Hurtownia może podać samą cenę kompletu** zamiast rozpisywać pozycję po pozycji. Kwota wpisana
+  ręcznie wygrywa z sumą pozycji — uwzględnia rabaty i pakiety, o których nic nie wiemy.
+- **Twoja arytmetyka jest ważniejsza od naszej.** Kolumny „Do zakupu” i „Wartość” podpowiadamy
+  szarym placeholderem (160 m² + 5% → 168; 160 × 90 → 14 400), ale są to zwykłe pola do wpisania.
+  Wpisana liczba trafia do bazy dokładnie taka, jaka jest — także gdy wykonawca liczy ryczałtem,
+  kupuje pełne paczki albo stosuje własny narzut. Nic nie jest po cichu „poprawiane”.
+- **Miernik kompletności i kalkulatory są doradcze.** Mówią, co podniesie jakość wycen, i wprost
+  informują, że ogłoszenie wyjdzie na każdym poziomie wypełnienia.
+
+Testy `Puste zlecenie też się wystawia`, `Wycena bez ceny i bez rozpiski też wychodzi`,
+`Wpisana wartość 15 000 zł nie została poprawiona na 14 400 zł` i `Wpisana ilość do zakupu 170
+wygrywa z wyliczonym 168` pilnują, żeby to się nie zepsuło przy kolejnych zmianach.
+
 ## Ułatwienia dla klienta przy wystawianiu zlecenia
 
-Klient rzadko wie, co wykonawca musi usłyszeć, żeby wycenić pracę. Formularz prowadzi go za rękę:
+Klient rzadko wie, co wykonawca musi usłyszeć, żeby wycenić pracę. Formularz prowadzi go za rękę
+— ale wyłącznie podpowiada:
 
 - **Podpowiedzi zależne od kategorii** — obok formularza cztery sekcje: co zmierzyć, jakie zdjęcia zrobić,
   o co wykonawcy i tak zapytają, oraz na co uważać przy porównywaniu ofert. Treści siedzą w bazie
@@ -96,6 +120,8 @@ Klient rzadko wie, co wykonawca musi usłyszeć, żeby wycenić pracę. Formular
   procentową — oferta z materiałami wykonawcy nie jest zestawiana z ofertą na samą robociznę.
 - **Wydruk oferty** — każdą wycenę można wydrukować albo zapisać do PDF przez okno drukowania przeglądarki,
   z arkuszem stylów przygotowanym pod papier.
+- **Wyszukiwarka tablicy zleceń** — wykonawca i hurtownia filtrują ogłoszenia po treści (tytuł, opis,
+  miejscowość, kategoria, lista materiałów) obok zakładek „Dopasowane do mnie” i „Wszystkie zlecenia”.
 
 ## Zasady widoczności danych
 

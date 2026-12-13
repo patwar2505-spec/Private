@@ -142,10 +142,12 @@
     }
     if (value) value.textContent = score + '%';
     if (hint) {
+      // Miernik nigdy nie blokuje wystawienia - to wskazowka, nie warunek.
       hint.textContent =
         score >= 85
           ? 'Komplet. Takie ogłoszenie dostanie konkretne wyceny zamiast samych widełek.'
-          : 'Dodaj jeszcze: ' + missing.slice(0, 2).join(', ') + '.';
+          : 'Wystawisz je już teraz. Dokładniejsze wyceny dostaniesz, gdy dodasz: ' +
+            missing.slice(0, 2).join(', ') + '.';
     }
 
     const descHint = document.querySelector('[data-desc-hint]');
