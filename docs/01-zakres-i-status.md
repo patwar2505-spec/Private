@@ -5,8 +5,8 @@ Legenda: **[G]** gotowe i przetestowane · **[C]** częściowo, działa w podsta
 ## 2. Konta i uprawnienia
 - **[G]** Jedno konto = jedna rola. Rejestracja wybiera rolę, próba wejścia do cudzego panelu kończy się odmową (403).
 - **[G]** Klient: wyłącznie własne ogłoszenia i oferty do nich; katalog wykonawców; zapraszanie; porównanie; akceptacja; odrzucenie; opinie.
-- **[G]** Wykonawca: zlecenia z własnych kategorii i obszaru, zaproszenia, własne oferty i statusy, profil, galeria realizacji.
-- **[G]** Hurtownia: zapytania materiałowe z obszaru dostaw, własne wyceny i statusy, ustawienia.
+- **[G]** Wykonawca: wszystkie wystawione zlecenia po zalogowaniu, z zakładką „dopasowane do mnie" wg kategorii i obszaru; zaproszenia, własne oferty i statusy, profil, galeria realizacji.
+- **[G]** Hurtownia: wszystkie wystawione zapytania materiałowe, z zakładką „w moim obszarze"; własne wyceny i statusy, ustawienia.
 - **[G]** Administrator: kategorie, konta (blokada, usunięcie), moderacja ogłoszeń i opinii.
 - **[G]** Uprawnienia sprawdzane na serwerze przy każdej operacji, także przy bezpośrednim otwarciu linku lub pliku — pokryte testami.
 
@@ -28,9 +28,10 @@ Legenda: **[G]** gotowe i przetestowane · **[C]** częściowo, działa w podsta
 ## 5. Obszar działania i powiadomienia
 - **[G]** Wykonawca i hurtownia ustawiają miejscowość i własny promień (np. „Rybnik + 109 km”), dowolna wartość 1–500 km.
 - **[G]** Promień liczony w linii prostej (haversine).
-- **[G]** Dopasowanie zleceń do wykonawców po kategorii i obszarze, zapytań materiałowych do hurtowni po obszarze dostaw.
+- **[G]** Zlecenia są wystawione na platformie i widoczne dla każdego zarejestrowanego konta danej roli. Kategorie i promień ustawiają domyślną zakładkę „dopasowane do mnie” i decydują o powiadomieniach — nie ograniczają dostępu.
+- **[G]** Zakładka „wszystkie zlecenia” z filtrami po kategorii, miejscowości i odległości; przy każdym zleceniu widać dystans i oznaczenie, czy mieści się w obszarze i branży.
 - **[G]** Powiadomienia w panelu: nowe pasujące zlecenie, nowe zapytanie materiałowe, zaproszenie, nowa oferta, akceptacja, odrzucenie z powodem, nowa opinia.
-- **[G]** Tymczasowe poszerzenie wyszukiwania niezależne od ustawień alertów.
+- **[G]** Filtry na liście wszystkich zleceń działają niezależnie od ustawień alertów.
 - **[C]** Podgląd obszaru: link do mapy z zaznaczonym punktem. Mapa osadzona z narysowanym okręgiem — przy wdrożeniu usługi map.
 - **[P]** E-mail i powiadomienia push — wyceniane osobno (patrz `02-wdrozenie-i-koszty.md`).
 

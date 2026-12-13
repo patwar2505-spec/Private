@@ -136,14 +136,20 @@ const profileCategoryIds = (userId) =>
   db.prepare('SELECT category_id FROM profile_categories WHERE user_id = ?').all(userId).map((r) => r.category_id);
 
 /**
- * Aktualne zlecenia dopasowane do konta wykonawcy albo zapytania materiałowe dla hurtowni (pkt 5).
- * tempRadius pozwala tymczasowo poszerzyć wyszukiwanie bez zmiany ustawień alertów.
+ * Lista zleceń dla wykonawcy albo zapytań materiałowych dla hurtowni.
+ *
+ * Ogłoszenia są wystawione na platformie — widzi je każde zarejestrowane konto danej roli.
+ * Kategorie i promień z profilu nie ograniczają dostępu, tylko ustawiają domyślny widok
+ * „dopasowane do mnie" i decydują o powiadomieniach (pkt 5).
+ *
+ * scope: 'matched' — tylko pasujące do kategorii i obszaru z profilu
+ *        'all'     — wszystkie aktualne, z opcjonalnymi filtrami ręcznymi
  */
-function matchingListings(user, { tempRadius = null, categoryId = null, kind = 'work' } = {}) {
+function listingsForProvider(user, opts = {}) {
+  const { kind = 'work', scope = 'matched', categoryId = null, city = null, maxKm = null } = opts;
+
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id);
-  if (!profile || profile.lat === null) return [];
-  const radius = tempRadius !== null && tempRadius !== '' ? Number(tempRadius) : profile.radius_km;
-  const cats = profileCategoryIds(user.id);
+  const myCats = profileCategoryIds(user.id);
 
   const base =
     kind === 'material'
@@ -152,22 +158,57 @@ function matchingListings(user, { tempRadius = null, categoryId = null, kind = '
 
   const rows = db.prepare(`${base} ORDER BY published_at DESC, id DESC`).all();
 
-  return rows
-    .map((l) => ({ ...l, distance_km: distanceKm(profile.lat, profile.lon, l.lat, l.lon) }))
-    .filter((l) => l.distance_km !== null && l.distance_km <= radius)
-    .filter((l) => {
-      if (categoryId) return Number(l.category_id) === Number(categoryId);
-      if (kind === 'material') return true; // hurtownia filtruje po kategoriach materiałowych ręcznie
-      const cat = db.prepare('SELECT id, parent_id FROM categories WHERE id = ?').get(l.category_id);
-      return cats.includes(cat.id) || (cat.parent_id && cats.includes(cat.parent_id));
-    })
-    .map((l) => ({
+  const enriched = rows.map((l) => {
+    const distance =
+      profile && profile.lat !== null ? distanceKm(profile.lat, profile.lon, l.lat, l.lon) : null;
+    const cat = db.prepare('SELECT id, parent_id FROM categories WHERE id = ?').get(l.category_id);
+    const categoryMatch =
+      kind === 'material'
+        ? myCats.length > 0
+        : !!cat && (myCats.includes(cat.id) || (cat.parent_id && myCats.includes(cat.parent_id)));
+    const inArea = distance !== null && profile ? distance <= profile.radius_km : false;
+
+    return {
       ...l,
       category_path: categoryPath(l.category_id),
+      distance_km: distance,
+      distance_label: distance === null ? null : `${Math.round(distance)} km`,
+      in_area: inArea,
+      category_match: categoryMatch,
+      matched: inArea && categoryMatch,
       photo_count: db.prepare('SELECT COUNT(*) c FROM photos WHERE listing_id = ? AND is_hidden = 0').get(l.id).c,
       my_offer: db.prepare('SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ?').get(l.id, user.id) || null,
-      distance_label: `${Math.round(l.distance_km)} km`,
-    }));
+      invited: !!db.prepare('SELECT 1 FROM invitations WHERE listing_id = ? AND contractor_id = ?').get(l.id, user.id),
+    };
+  });
+
+  let out = enriched;
+  if (scope === 'matched') {
+    out = out.filter((l) => l.matched);
+  } else {
+    if (categoryId) {
+      const wanted = new Set([Number(categoryId)]);
+      db.prepare('SELECT id FROM categories WHERE parent_id = ?').all(categoryId).forEach((r) => wanted.add(r.id));
+      out = out.filter((l) => wanted.has(l.category_id));
+    }
+    if (city) out = out.filter((l) => l.city === city);
+    if (maxKm !== null && maxKm !== '' && !Number.isNaN(Number(maxKm))) {
+      out = out.filter((l) => l.distance_km !== null && l.distance_km <= Number(maxKm));
+    }
+    // Najbliższe na górze, zlecenia bez wyliczonej odległości na końcu
+    out = out.slice().sort((a, b) => {
+      if (a.distance_km === null && b.distance_km === null) return 0;
+      if (a.distance_km === null) return 1;
+      if (b.distance_km === null) return -1;
+      return a.distance_km - b.distance_km;
+    });
+  }
+  return out;
+}
+
+/** Ile aktualnych zleceń pasuje do profilu — do licznika przy zakładce. */
+function matchedCount(user, kind = 'work') {
+  return listingsForProvider(user, { kind, scope: 'matched' }).length;
 }
 
 /** Kolejny numer oferty, do powołania się w historii (pkt 9). */
@@ -183,5 +224,5 @@ module.exports = {
   categoryTree, categoryPath, fieldsFor, answersFor, photosFor,
   getListing, listingWithDetails, tipsFor, offersForListing, offerVariants, offerItems,
   ratingFor, reviewsFor, profileOf, profileCategoryIds,
-  matchingListings, nextOfferNumber,
+  listingsForProvider, matchedCount, nextOfferNumber,
 };

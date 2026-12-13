@@ -53,23 +53,31 @@ function hasOfferOn(user, listing) {
 
 /**
  * Czy konto moze otworzyc ogloszenie. Sprawdzane takze przy wejsciu z bezposredniego linku.
- * Drugi klient nie ma dostepu do cudzego zlecenia ani jego ofert.
+ *
+ * Ogloszenie nie jest nigdzie wysylane - jest wystawione na platformie i widzi je KAZDY
+ * zarejestrowany wykonawca, tak samo jak kazda zarejestrowana hurtownia widzi zapytanie
+ * materialowe. Kategorie i promien dzialania sluza do dwoch rzeczy: ustawiaja domyslny
+ * widok "dopasowane do mnie" i decyduja, kto dostanie powiadomienie (pkt 5).
+ *
+ * Bramka jest jedna: trzeba byc zalogowanym na koncie odpowiedniej roli.
+ * Drugi klient nadal nie ma dostepu do cudzego zlecenia ani jego ofert (pkt 2 i 14).
  */
 function canViewListing(user, listing) {
   if (!listing) return false;
   if (isAdmin(user)) return true;
   if (ownsListing(user, listing)) return true;
-  if (!user) return false;
-  if (listing.status === 'draft') return false;
+  if (!user) return false;              // niezalogowany nie zobaczy zadnego ogloszenia
+  if (listing.status === 'draft') return false;  // szkic widzi tylko autor
 
   if (user.role === 'contractor') {
-    if (listing.status !== 'open') return invitedTo(user, listing) || hasOfferOn(user, listing);
-    return matchesArea(user, listing) || invitedTo(user, listing) || hasOfferOn(user, listing);
+    if (listing.status === 'open') return true;
+    // Zlecenie zamkniete widzi juz tylko ten, kto bral w nim udzial
+    return invitedTo(user, listing) || hasOfferOn(user, listing);
   }
   if (user.role === 'wholesaler') {
     if (listing.wants_materials !== 1) return false;
-    if (listing.material_status !== 'open') return hasOfferOn(user, listing);
-    return matchesArea(user, listing) || hasOfferOn(user, listing);
+    if (listing.material_status === 'open') return true;
+    return hasOfferOn(user, listing);
   }
   return false; // inny klient
 }

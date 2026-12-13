@@ -34,6 +34,7 @@
       <dt>Preferowany termin</dt><dd><%= listing.preferred_term || 'dowolny' %></dd>
       <dt>Opublikowano</dt><dd><%= fmtDate(listing.published_at) %></dd>
       <dt>Złożone wyceny</dt><dd><%= competitorCount %> <span class="small muted">— treści cudzych ofert nie widzisz</span></dd>
+      <dt>Widoczność</dt><dd><span class="small muted">Zlecenie jest wystawione na platformie i widzą je wszyscy zarejestrowani wykonawcy</span></dd>
     </dl>
 
     <% if (listing.photos.length) { %>

@@ -1,26 +1,60 @@
 <%- include('../partials/header') %>
 <div class="wrap stack">
   <%- include('../partials/flash') %>
+
   <div class="row-between">
     <div>
       <h1 style="margin:0">Zapytania materiałowe</h1>
-      <div class="small muted"><% if (area) { %>Obszar dostaw: <strong><%= area %></strong><% } else { %>Obszar nieustawiony<% } %></div>
+      <div class="small muted">
+        Zapytania są wystawione na platformie i widoczne dla zarejestrowanych hurtowni.
+        <% if (area) { %>Twój obszar dostaw: <strong><%= area %></strong> — na jego podstawie dostajesz powiadomienia.<% } %>
+      </div>
     </div>
     <a class="btn" href="/hurtownia/profil">Ustawienia dostaw</a>
   </div>
 
-  <form class="card card-tight" method="get" action="/hurtownia">
-    <div class="row">
-      <div style="flex:1; min-width:200px">
-        <label for="promien">Tymczasowo poszerz obszar (km)</label>
-        <input id="promien" type="number" name="promien" min="1" max="500" value="<%= tempRadius || '' %>" placeholder="<%= profile ? profile.radius_km : 30 %>">
+  <div class="tabs">
+    <a href="/hurtownia" class="<%= scope === 'matched' ? 'active' : '' %>">
+      W moim obszarze <span class="badge"><%= matchedCount %></span>
+    </a>
+    <a href="/hurtownia?widok=wszystkie" class="<%= scope === 'all' ? 'active' : '' %>">
+      Wszystkie zapytania <span class="badge"><%= totalCount %></span>
+    </a>
+  </div>
+
+  <% if (scope === 'all') { %>
+    <form class="card card-tight" method="get" action="/hurtownia">
+      <input type="hidden" name="widok" value="wszystkie">
+      <div class="inline-fields inline-fields-2">
+        <div class="field" style="margin:0">
+          <label for="miasto">Miejscowość</label>
+          <select id="miasto" name="miasto">
+            <option value="">— dowolna —</option>
+            <% cities.forEach((c) => { %><option value="<%= c %>" <%= filters.miasto === c ? 'selected' : '' %>><%= c %></option><% }) %>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label for="promien">Nie dalej niż (km)</label>
+          <input id="promien" type="number" name="promien" min="1" max="2000" value="<%= filters.promien %>" placeholder="bez ograniczeń">
+        </div>
       </div>
-      <div style="align-self:flex-end"><button class="btn btn-primary" type="submit">Pokaż</button></div>
-    </div>
-  </form>
+      <div class="row" style="margin-top:.75rem">
+        <button class="btn btn-primary btn-sm" type="submit">Filtruj</button>
+        <a class="btn btn-sm" href="/hurtownia?widok=wszystkie">Wyczyść</a>
+      </div>
+    </form>
+  <% } %>
 
   <% if (!listings.length) { %>
-    <div class="card empty"><span class="empty-icon">🚚</span>Brak zapytań materiałowych w Twoim obszarze dostaw.</div>
+    <div class="card empty">
+      <span class="empty-icon">🚚</span>
+      <% if (scope === 'matched') { %>
+        Brak zapytań w Twoim obszarze dostaw.
+        <div style="margin-top:.75rem"><a class="btn btn-primary" href="/hurtownia?widok=wszystkie">Zobacz wszystkie zapytania</a></div>
+      <% } else { %>
+        Nie ma aktualnie zapytań spełniających te filtry.
+      <% } %>
+    </div>
   <% } else { %>
     <div class="stack">
       <% listings.forEach((l) => { %>
@@ -31,7 +65,10 @@
               <div class="row small muted">
                 <span class="badge badge-brand"><%= l.category_path %></span>
                 <span><%= l.city %></span>
-                <span class="badge"><%= l.distance_label %></span>
+                <% if (l.distance_label) { %>
+                  <span class="badge <%= l.in_area ? 'badge-ok' : '' %>"><%= l.distance_label %></span>
+                <% } %>
+                <% if (scope === 'all' && l.in_area) { %><span class="badge badge-ok">w obszarze dostaw</span><% } %>
                 <% if (l.needs_measurement) { %><span class="badge badge-warn">Ilości do potwierdzenia po pomiarze</span><% } %>
               </div>
             </div>

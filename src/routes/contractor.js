@@ -34,22 +34,36 @@ function visibleListingOr403(req, res) {
   return listing;
 }
 
-// ---------- Aktualne zlecenia w obszarze (pkt 5) ----------
+// ---------- Zlecenia wystawione na platformie ----------
+// Widzi je każde zarejestrowane konto wykonawcy. Kategorie i promień z profilu
+// ustawiają domyślny widok i decydują o powiadomieniach (pkt 5), nie o dostępie.
 router.get('/', (req, res) => {
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(req.user.id);
-  const tempRadius = req.query.promien || null;
-  const listings = repo.matchingListings(req.user, { tempRadius, categoryId: req.query.kategoria || null });
+  const scope = req.query.widok === 'wszystkie' ? 'all' : 'matched';
+
+  const listings = repo.listingsForProvider(req.user, {
+    kind: 'work',
+    scope,
+    categoryId: req.query.kategoria || null,
+    city: req.query.miasto || null,
+    maxKm: req.query.promien || null,
+  });
 
   res.render('contractor/dashboard', {
-    title: 'Zlecenia w moim obszarze',
+    title: scope === 'all' ? 'Wszystkie zlecenia' : 'Zlecenia dopasowane do mnie',
     profile,
     area: profile ? formatArea(profile.city, profile.radius_km) : null,
     listings,
-    tempRadius,
-    myCats: db
-      .prepare('SELECT c.* FROM profile_categories pc JOIN categories c ON c.id = pc.category_id WHERE pc.user_id = ? ORDER BY c.sort')
-      .all(req.user.id),
-    filterCat: req.query.kategoria || '',
+    scope,
+    filters: {
+      kategoria: req.query.kategoria || '',
+      miasto: req.query.miasto || '',
+      promien: req.query.promien || '',
+    },
+    matchedCount: repo.matchedCount(req.user, 'work'),
+    totalCount: repo.listingsForProvider(req.user, { kind: 'work', scope: 'all' }).length,
+    cats: repo.categoryTree('work'),
+    cities: db.prepare('SELECT DISTINCT city FROM listings ORDER BY city').all().map((c) => c.city),
     pendingInvites: db
       .prepare("SELECT COUNT(*) c FROM invitations WHERE contractor_id = ? AND status = 'sent'")
       .get(req.user.id).c,

@@ -100,7 +100,8 @@ async function login(email, password = 'demo1234') {
   const listingId = Number((created.location || '').match(/zlecenia\/(\d+)/)[1]);
 
   const notifiedInfo = decodeURIComponent((created.location || '').split('ok=')[1] || '');
-  check('Powiadomienia poszły do dopasowanych kont', /Powiadomienia: [1-9]/.test(notifiedInfo), notifiedInfo);
+  check('Zlecenie wystawione, powiadomienia poszły do dopasowanych kont',
+    /widoczne dla wykonawców/.test(notifiedInfo) && /dostało [1-9]/.test(notifiedInfo), notifiedInfo);
 
   const otherClient = await klient2.req(`/klient/zlecenia/${listingId}`);
   check('Drugi klient NIE ma dostępu do cudzego zlecenia', otherClient.status === 403, `status ${otherClient.status}`);
@@ -118,10 +119,29 @@ async function login(email, password = 'demo1234') {
   const hNotif = await hurtownia.req('/powiadomienia');
   check('Hurtownia dostała powiadomienie o zapytaniu materiałowym', /Nowe zapytanie materiałowe/.test(hNotif.text));
 
-  // Wykonawca spoza obszaru/kategorii nie widzi zlecenia
+  const hurtownia2 = await login('hurtownia2@platforma.test');
+  const h2View = await hurtownia2.req(`/hurtownia/zapytania/${listingId}`);
+  check('Hurtownia spoza obszaru dostaw widzi wystawione zapytanie', h2View.status === 200, `status ${h2View.status}`);
+
+  // Zlecenie jest wystawione na platformie: widzi je każdy zarejestrowany wykonawca,
+  // ale w zakładce "dopasowane do mnie" pokazują się tylko te z jego branży i obszaru.
   const dekarz = await login('dekarz@platforma.test');
   const dekarzView = await dekarz.req(`/wykonawca/zlecenia/${listingId}`);
-  check('Wykonawca z innej branży NIE ma dostępu do zlecenia', dekarzView.status === 403, `status ${dekarzView.status}`);
+  check('Wykonawca z innej branży widzi wystawione zlecenie', dekarzView.status === 200, `status ${dekarzView.status}`);
+  check('Wykonawca nie widzi dokładnego adresu klienta', !/Przykładowa 14/.test(dekarzView.text));
+  check('Wykonawca nie widzi danych kontaktowych klienta', !/601100200/.test(dekarzView.text));
+
+  const dekarzMatched = await dekarz.req('/wykonawca');
+  check('Zlecenie z innej branży NIE jest w zakładce „dopasowane do mnie”',
+    !dekarzMatched.text.includes(`/wykonawca/zlecenia/${listingId}"`), 'zlecenie pokazało się jako dopasowane');
+  const dekarzAll = await dekarz.req('/wykonawca?widok=wszystkie');
+  check('Zlecenie jest w zakładce „wszystkie zlecenia”',
+    dekarzAll.text.includes(`/wykonawca/zlecenia/${listingId}`), 'brak zlecenia na liście wszystkich');
+  check('Lista wszystkich oznacza zlecenie spoza branży', /inna branża/.test(dekarzAll.text));
+
+  const anonListing = await session().req(`/wykonawca/zlecenia/${listingId}`);
+  check('Niezalogowany NIE zobaczy wystawionego zlecenia',
+    anonListing.status === 302 && /logowanie/.test(anonListing.location || ''), `status ${anonListing.status}`);
 
   // --- Scenariusz 3: katalog, typ profilu, zaproszenie do wyceny ---
   const katalog = await klient.req('/wykonawcy?q=z%C5%82ota');
@@ -292,7 +312,9 @@ async function login(email, password = 'demo1234') {
     const p3 = await wykonawca.req(`/zdjecie/${photoId}`);
     check('Wykonawca z pasującego obszaru otwiera zdjęcie zlecenia', p3.status === 200, `status ${p3.status}`);
     const p4 = await dekarz.req(`/zdjecie/${photoId}`);
-    check('Wykonawca spoza kategorii NIE otwiera zdjęcia', p4.status === 403, `status ${p4.status}`);
+    check('Każdy zarejestrowany wykonawca otwiera zdjęcie wystawionego zlecenia', p4.status === 200, `status ${p4.status}`);
+    const p6 = await klient2.req(`/zdjecie/${photoId}`);
+    check('Obcy klient nadal NIE otwiera zdjęcia', p6.status === 403, `status ${p6.status}`);
     const p5 = await session().req(`/zdjecie/${photoId}`);
     check('Niezalogowany NIE otwiera chronionego zdjęcia', p5.status === 403, `status ${p5.status}`);
   } else {

@@ -1,12 +1,13 @@
 <%- include('../partials/header') %>
 <div class="wrap stack">
   <%- include('../partials/flash') %>
+
   <div class="row-between">
     <div>
-      <h1 style="margin:0">Zlecenia w moim obszarze</h1>
+      <h1 style="margin:0">Zlecenia</h1>
       <div class="small muted">
-        <% if (area) { %>Obszar: <strong><%= area %></strong> · liczony w linii prostej<% } else { %>Obszar nieustawiony<% } %>
-        <% if (pendingInvites) { %> · <a href="/wykonawca/zaproszenia"><%= pendingInvites %> nowych zaproszeń</a><% } %>
+        Wszystkie aktualne zlecenia są wystawione na platformie i widoczne dla zarejestrowanych wykonawców.
+        <% if (area) { %>Twój obszar: <strong><%= area %></strong> — na jego podstawie dostajesz powiadomienia.<% } %>
       </div>
     </div>
     <a class="btn" href="/wykonawca/profil">Ustawienia obszaru</a>
@@ -14,31 +15,69 @@
 
   <% if (!profile || profile.lat === null) { %>
     <div class="alert alert-warn">
-      Ustaw miejscowość, promień działania i specjalizacje, żeby zobaczyć pasujące zlecenia.
-      <a href="/wykonawca/profil">Przejdź do profilu →</a>
+      Ustaw miejscowość, promień i specjalizacje, żeby platforma wiedziała, o których zleceniach Cię powiadamiać.
+      Przeglądać możesz wszystkie już teraz. <a href="/wykonawca/profil">Przejdź do profilu →</a>
     </div>
   <% } %>
 
-  <form class="card card-tight" method="get" action="/wykonawca">
-    <div class="row">
-      <div style="flex:1; min-width:200px">
-        <label for="promien">Tymczasowo poszerz wyszukiwanie (km)</label>
-        <input id="promien" type="number" name="promien" min="1" max="500" value="<%= tempRadius || '' %>" placeholder="<%= profile ? profile.radius_km : 30 %>">
+  <div class="tabs">
+    <a href="/wykonawca" class="<%= scope === 'matched' ? 'active' : '' %>">
+      Dopasowane do mnie <span class="badge"><%= matchedCount %></span>
+    </a>
+    <a href="/wykonawca?widok=wszystkie" class="<%= scope === 'all' ? 'active' : '' %>">
+      Wszystkie zlecenia <span class="badge"><%= totalCount %></span>
+    </a>
+    <a href="/wykonawca/zaproszenia">
+      Zaproszenia<% if (pendingInvites) { %> <span class="badge badge-accent"><%= pendingInvites %></span><% } %>
+    </a>
+  </div>
+
+  <% if (scope === 'all') { %>
+    <form class="card card-tight" method="get" action="/wykonawca">
+      <input type="hidden" name="widok" value="wszystkie">
+      <div class="inline-fields inline-fields-3">
+        <div class="field" style="margin:0">
+          <label for="kategoria">Kategoria</label>
+          <select id="kategoria" name="kategoria">
+            <option value="">— wszystkie —</option>
+            <% cats.forEach((p) => { %>
+              <option value="<%= p.id %>" <%= String(filters.kategoria) === String(p.id) ? 'selected' : '' %>><%= p.name %></option>
+              <% p.children.forEach((ch) => { %>
+                <option value="<%= ch.id %>" <%= String(filters.kategoria) === String(ch.id) ? 'selected' : '' %>>&nbsp;&nbsp;— <%= ch.name %></option>
+              <% }) %>
+            <% }) %>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label for="miasto">Miejscowość</label>
+          <select id="miasto" name="miasto">
+            <option value="">— dowolna —</option>
+            <% cities.forEach((c) => { %><option value="<%= c %>" <%= filters.miasto === c ? 'selected' : '' %>><%= c %></option><% }) %>
+          </select>
+        </div>
+        <div class="field" style="margin:0">
+          <label for="promien">Nie dalej niż (km)</label>
+          <input id="promien" type="number" name="promien" min="1" max="2000" value="<%= filters.promien %>" placeholder="bez ograniczeń">
+        </div>
       </div>
-      <div style="flex:1; min-width:200px">
-        <label for="kategoria">Kategoria</label>
-        <select id="kategoria" name="kategoria">
-          <option value="">— wszystkie moje —</option>
-          <% myCats.forEach((c) => { %><option value="<%= c.id %>" <%= String(filterCat) === String(c.id) ? 'selected' : '' %>><%= c.name %></option><% }) %>
-        </select>
+      <div class="row" style="margin-top:.75rem">
+        <button class="btn btn-primary btn-sm" type="submit">Filtruj</button>
+        <a class="btn btn-sm" href="/wykonawca?widok=wszystkie">Wyczyść</a>
       </div>
-      <div style="align-self:flex-end"><button class="btn btn-primary" type="submit">Pokaż</button></div>
-    </div>
-    <div class="field-hint">Poszerzenie wyszukiwania nie zmienia ustawień alertów — powiadomienia nadal chodzą wg zapisanego promienia.</div>
-  </form>
+      <div class="field-hint">Filtry działają tylko na tym widoku. Powiadomienia nadal chodzą wg obszaru z profilu.</div>
+    </form>
+  <% } %>
 
   <% if (!listings.length) { %>
-    <div class="card empty"><span class="empty-icon">🔎</span>Brak aktualnych zleceń w Twoim obszarze i kategoriach. Spróbuj tymczasowo poszerzyć promień.</div>
+    <div class="card empty">
+      <span class="empty-icon">🔎</span>
+      <% if (scope === 'matched') { %>
+        Brak zleceń pasujących do Twoich kategorii i obszaru.
+        <div style="margin-top:.75rem"><a class="btn btn-primary" href="/wykonawca?widok=wszystkie">Zobacz wszystkie zlecenia</a></div>
+      <% } else { %>
+        Nie ma aktualnie żadnych zleceń spełniających te filtry.
+      <% } %>
+    </div>
   <% } else { %>
     <div class="stack">
       <% listings.forEach((l) => { %>
@@ -49,7 +88,12 @@
               <div class="row small muted">
                 <span class="badge badge-brand"><%= l.category_path %></span>
                 <span><%= l.city %></span>
-                <span class="badge"><%= l.distance_label %> od Ciebie</span>
+                <% if (l.distance_label) { %>
+                  <span class="badge <%= l.in_area ? 'badge-ok' : '' %>"><%= l.distance_label %> od Ciebie</span>
+                <% } %>
+                <% if (scope === 'all' && l.matched) { %><span class="badge badge-ok">w moim obszarze i branży</span><% } %>
+                <% if (scope === 'all' && !l.category_match) { %><span class="badge">inna branża</span><% } %>
+                <% if (l.invited) { %><span class="badge badge-accent">zaproszenie od klienta</span><% } %>
                 <% if (l.photo_count) { %><span>· <%= l.photo_count %> zdjęć</span><% } %>
                 <% if (l.needs_measurement) { %><span class="badge badge-warn">Potrzebny pomiar</span><% } %>
               </div>

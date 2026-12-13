@@ -103,8 +103,11 @@ Wszystkie reguły są w `src/lib/access.js` i sprawdzane na serwerze przy każde
 bezpośrednim wejściu z linku:
 
 - klient widzi wyłącznie własne ogłoszenia i skierowane do nich oferty,
-- wykonawca widzi zlecenia pasujące do jego kategorii i promienia oraz własne zaproszenia i oferty,
-- hurtownia widzi zapytania materiałowe ze swojego obszaru dostaw,
+- **zlecenie nie jest nigdzie wysyłane — jest wystawione na platformie i widzi je każdy zalogowany
+  wykonawca**; kategorie i promień z profilu ustawiają zakładkę „dopasowane do mnie" i decydują o tym,
+  kto dostanie powiadomienie, a nie o dostępie,
+- tak samo zapytanie materiałowe widzi każda zalogowana hurtownia,
+- osoba niezalogowana nie zobaczy żadnego ogłoszenia ani zdjęcia,
 - dane identyfikacyjne i kontaktowe oferenta odsłaniają się po akceptacji oferty (albo gdy klient sam
   zaprosił firmę do wyceny — zna ją wtedy z katalogu),
 - zdjęcia idą przez `/zdjecie/:id`, które sprawdza uprawnienia; katalog `uploads/` nie jest serwowany statycznie.

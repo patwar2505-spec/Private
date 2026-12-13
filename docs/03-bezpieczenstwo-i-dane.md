@@ -2,6 +2,11 @@
 
 ## 1. Zasada główna
 
+Zlecenie nie jest nikomu wysyłane. Jest wystawione na platformie i widoczne po zalogowaniu dla kont
+tej roli, której dotyczy. Dopasowanie po kategorii i promieniu służy powiadomieniom i domyślnemu
+widokowi, nie kontroli dostępu. Chronione są natomiast dane prywatne: adres, kontakt i treść ofert.
+
+
 Każda operacja jest autoryzowana **na serwerze**, na podstawie sesji konta — nigdy na podstawie tego,
 co pokazuje interfejs. Bezpośrednie wejście pod link do cudzej wyceny, chronionego zdjęcia albo danych
 kontaktowych kończy się odmową dostępu. Wszystkie reguły są w jednym pliku `src/lib/access.js`,
@@ -11,7 +16,7 @@ kontaktowych kończy się odmową dostępu. Wszystkie reguły są w jednym pliku
 
 | Dane | Kto ma dostęp |
 |---|---|
-| Ogłoszenie (treść, zdjęcia, wymiary) | autor; wykonawcy z pasującej kategorii i obszaru; zaproszeni wykonawcy; hurtownie przy zapytaniu materiałowym; administrator |
+| Ogłoszenie (treść, zdjęcia, wymiary) | autor; **każdy zalogowany wykonawca** (ogłoszenie jest wystawione na platformie); hurtownie przy zapytaniu materiałowym; administrator. Osoba niezalogowana — nigdy |
 | Dokładny adres prac | autor; oferent po zaakceptowaniu jego oferty; administrator |
 | Dane kontaktowe klienta | oferent po zaakceptowaniu jego oferty; administrator |
 | Treść oferty i rozpiska | jej autor; klient, do którego trafiła; administrator |
@@ -23,7 +28,8 @@ kontaktowych kończy się odmową dostępu. Wszystkie reguły są w jednym pliku
 ## 3. Zdjęcia i pliki
 
 Katalog `uploads/` **nie jest** serwowany statycznie. Każdy plik idzie przez `/zdjecie/:id`, które
-sprawdza, czy konto ma dostęp do powiązanego ogłoszenia lub oferty. Nazwy plików są losowe, więc
+sprawdza, czy konto ma dostęp do powiązanego ogłoszenia lub oferty. Zdjęcia wystawionego zlecenia
+widzi każdy zalogowany wykonawca; zdjęcia szkicu, cudzej oferty i zlecenia innego klienta — nie. Nazwy plików są losowe, więc
 nie da się ich odgadnąć, ale nawet znając identyfikator nie obejdzie się kontroli uprawnień.
 Przyjmowane są tylko obrazy i PDF, maksymalnie 8 MB i 10 plików naraz.
 

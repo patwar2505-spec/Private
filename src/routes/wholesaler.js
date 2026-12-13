@@ -26,17 +26,30 @@ function visibleRequestOr403(req, res) {
   return listing;
 }
 
-// ---------- Zapytania materiałowe w obszarze dostaw (pkt 5, 8) ----------
+// ---------- Zapytania materiałowe wystawione na platformie ----------
+// Widzi je każda zarejestrowana hurtownia; promień dostaw ustawia domyślny widok
+// i decyduje o powiadomieniach (pkt 5, 8).
 router.get('/', (req, res) => {
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(req.user.id);
-  const tempRadius = req.query.promien || null;
-  const listings = repo.matchingListings(req.user, { tempRadius, kind: 'material' });
+  const scope = req.query.widok === 'wszystkie' ? 'all' : 'matched';
+
+  const listings = repo.listingsForProvider(req.user, {
+    kind: 'material',
+    scope,
+    city: req.query.miasto || null,
+    maxKm: req.query.promien || null,
+  });
 
   res.render('wholesaler/dashboard', {
-    title: 'Zapytania materiałowe',
+    title: scope === 'all' ? 'Wszystkie zapytania' : 'Zapytania w moim obszarze',
     profile,
     area: profile ? formatArea(profile.city, profile.radius_km) : null,
-    listings, tempRadius,
+    listings,
+    scope,
+    filters: { miasto: req.query.miasto || '', promien: req.query.promien || '' },
+    matchedCount: repo.matchedCount(req.user, 'material'),
+    totalCount: repo.listingsForProvider(req.user, { kind: 'material', scope: 'all' }).length,
+    cities: db.prepare("SELECT DISTINCT city FROM listings WHERE wants_materials = 1 ORDER BY city").all().map((c) => c.city),
   });
 });
 

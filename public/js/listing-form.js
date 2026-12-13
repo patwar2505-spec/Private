@@ -90,11 +90,13 @@
       const data = await r.json();
       if (!data.ready) { reach.hidden = true; return; }
       const odmiana = (n, a, b, c) => (n === 1 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+      const base = 'Zlecenie będzie widoczne dla wszystkich zarejestrowanych wykonawców. ';
       reachText.textContent =
         data.contractors === 0 && data.wholesalers === 0
-          ? `Na razie nikt w okolicy ${data.city} nie ma ustawionego pasującego obszaru. Zlecenie i tak opublikuj — nowi wykonawcy dołączają codziennie.`
-          : `Powiadomienie o tym zleceniu dostanie ${data.contractors} ${odmiana(data.contractors, 'wykonawca', 'wykonawców', 'wykonawców')}` +
-            ` i ${data.wholesalers} ${odmiana(data.wholesalers, 'hurtownia', 'hurtownie', 'hurtowni')} w okolicy ${data.city}.`;
+          ? base + `Nikt w okolicy ${data.city} nie ma jeszcze ustawionego pasującego obszaru, więc powiadomienia nie pójdą — zlecenie i tak zobaczą na liście.`
+          : base +
+            `Powiadomienie o nim dostanie od razu ${data.contractors} ${odmiana(data.contractors, 'wykonawca', 'wykonawców', 'wykonawców')}` +
+            ` i ${data.wholesalers} ${odmiana(data.wholesalers, 'hurtownia', 'hurtownie', 'hurtowni')} z okolicy ${data.city}.`;
       reach.hidden = false;
     } catch {
       reach.hidden = true;

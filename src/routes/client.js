@@ -134,7 +134,8 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
     return res.redirect(
       `/klient/zlecenia/${listingId}?ok=` +
         encodeURIComponent(
-          `Zlecenie opublikowane. Powiadomienia: ${n1} wykonawców${wantsMaterials ? `, ${n2} hurtowni` : ''}.`
+          `Zlecenie jest już wystawione i widoczne dla wykonawców. Powiadomienie dostało ${n1} z okolicy` +
+            `${wantsMaterials ? ` i ${n2} hurtowni` : ''}.`
         )
     );
   }
@@ -142,9 +143,9 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
 });
 
 /**
- * Podgląd zasięgu: ilu wykonawców i ile hurtowni dostanie powiadomienie
- * o zleceniu w danej kategorii i miejscowości. Liczone na tych samych regułach,
- * co faktyczna wysyłka powiadomień — klient widzi to przed publikacją.
+ * Podgląd zasięgu: zlecenie zobaczy każdy zarejestrowany wykonawca, ale powiadomienie
+ * dostaną tylko ci z pasującą kategorią i obszarem. Ta liczba mówi klientowi,
+ * ilu wykonawców dowie się o zleceniu od razu. Liczona regułami faktycznej wysyłki.
  */
 router.get('/zasieg', (req, res) => {
   const city = db.prepare('SELECT * FROM cities WHERE name = ?').get(req.query.miasto);
@@ -210,7 +211,9 @@ router.post('/zlecenia/:id/publikuj', (req, res) => {
   const n2 = notify.notifyNewMaterialRequest(fresh);
   res.redirect(
     `/klient/zlecenia/${listing.id}?ok=` +
-      encodeURIComponent(`Zlecenie opublikowane. Powiadomienia: ${n1} wykonawców, ${n2} hurtowni.`)
+      encodeURIComponent(
+        `Zlecenie jest już wystawione i widoczne dla wykonawców. Powiadomienie dostało ${n1} z okolicy i ${n2} hurtowni.`
+      )
   );
 });
 
@@ -225,7 +228,11 @@ router.post('/zlecenia/:id/materialy', (req, res) => {
   if (on) n = notify.notifyNewMaterialRequest(repo.getListing(listing.id));
   res.redirect(
     `/klient/zlecenia/${listing.id}?ok=` +
-      encodeURIComponent(on ? `Zapytanie materiałowe otwarte. Powiadomiono ${n} hurtowni.` : 'Zapytanie materiałowe zamknięte.')
+      encodeURIComponent(
+        on
+          ? `Zapytanie materiałowe jest widoczne dla hurtowni. Powiadomienie dostało ${n} z obszaru dostaw.`
+          : 'Zapytanie materiałowe zamknięte.'
+      )
   );
 });
 
