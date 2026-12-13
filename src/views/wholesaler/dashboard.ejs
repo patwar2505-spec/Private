@@ -4,10 +4,15 @@
 
   <div class="row-between">
     <div>
-      <h1 style="margin:0">Zapytania materiałowe</h1>
+      <h1 style="margin:0"><%= onlyHidden ? 'Ukryte przeze mnie' : 'Zapytania materiałowe' %></h1>
       <div class="small muted">
-        Zapytania są wystawione na platformie i widoczne dla zarejestrowanych hurtowni.
-        <% if (area) { %>Twój obszar dostaw: <strong><%= area %></strong> — na jego podstawie dostajesz powiadomienia.<% } %>
+        <% if (onlyHidden) { %>
+          Te zapytania schowałeś z własnej listy. Klient i inne hurtownie widzą je normalnie —
+          ukrycie działa tylko u Ciebie. Każde możesz przywrócić.
+        <% } else { %>
+          Zapytania są wystawione na platformie i widoczne dla zarejestrowanych hurtowni.
+          <% if (area) { %>Twój obszar dostaw: <strong><%= area %></strong> — na jego podstawie dostajesz powiadomienia.<% } %>
+        <% } %>
       </div>
     </div>
     <a class="btn" href="/hurtownia/profil">Ustawienia dostaw</a>
@@ -24,15 +29,23 @@
   </form>
 
   <div class="tabs">
-    <a href="/hurtownia" class="<%= scope === 'matched' ? 'active' : '' %>">
+    <a href="/hurtownia" class="<%= scope === 'matched' && !onlyHidden ? 'active' : '' %>">
       W moim obszarze <span class="badge"><%= matchedCount %></span>
     </a>
-    <a href="/hurtownia?widok=wszystkie" class="<%= scope === 'all' ? 'active' : '' %>">
+    <a href="/hurtownia?widok=wszystkie" class="<%= scope === 'all' && !onlyHidden ? 'active' : '' %>">
       Wszystkie zapytania <span class="badge"><%= totalCount %></span>
     </a>
   </div>
 
-  <% if (scope === 'all') { %>
+  <div class="row small">
+    <% if (onlyHidden) { %>
+      <a class="btn btn-sm btn-primary" href="/hurtownia">← Wróć do zapytań</a>
+    <% } else if (hiddenCount) { %>
+      <a class="btn btn-sm btn-ghost" href="/hurtownia?widok=ukryte">Ukryte przeze mnie (<%= hiddenCount %>)</a>
+    <% } %>
+  </div>
+
+  <% if (scope === 'all' && !onlyHidden) { %>
     <form class="card card-tight" method="get" action="/hurtownia">
       <input type="hidden" name="widok" value="wszystkie">
       <div class="inline-fields inline-fields-2">
@@ -58,7 +71,11 @@
   <% if (!listings.length) { %>
     <div class="card empty">
       <span class="empty-icon">🚚</span>
-      <% if (scope === 'matched') { %>
+      <% if (onlyHidden) { %>
+        Nic nie ukryłeś. Zapytanie, które Cię nie interesuje, schowasz przyciskiem „Nie interesuje mnie”
+        — zniknie z Twojej listy, a klient i inne hurtownie nic o tym nie wiedzą.
+        <div style="margin-top:.75rem"><a class="btn btn-primary" href="/hurtownia">Wróć do zapytań</a></div>
+      <% } else if (scope === 'matched') { %>
         Brak zapytań w Twoim obszarze dostaw.
         <div style="margin-top:.75rem"><a class="btn btn-primary" href="/hurtownia?widok=wszystkie">Zobacz wszystkie zapytania</a></div>
       <% } else { %>
@@ -82,12 +99,18 @@
                 <% if (l.needs_measurement) { %><span class="badge badge-warn">Ilości do potwierdzenia po pomiarze</span><% } %>
               </div>
             </div>
-            <div>
+            <div class="row">
               <% if (l.my_offer) { %>
                 <a class="btn btn-sm" href="/hurtownia/oferty/<%= l.my_offer.id %>">Moja wycena <%= l.my_offer.number %></a>
-              <% } else { %>
+              <% } else if (!onlyHidden) { %>
                 <a class="btn btn-sm btn-ok" href="/hurtownia/zapytania/<%= l.id %>/wycena">Wyceń materiały</a>
               <% } %>
+              <form method="post" action="/hurtownia/zapytania/<%= l.id %>/<%= onlyHidden ? 'odkryj' : 'ukryj' %>" style="margin:0">
+                <input type="hidden" name="back" value="<%= onlyHidden ? '/hurtownia?widok=ukryte' : (scope === 'all' ? '/hurtownia?widok=wszystkie' : '/hurtownia') %>">
+                <button class="btn btn-sm btn-ghost" type="submit">
+                  <%= onlyHidden ? 'Przywróć' : 'Nie interesuje mnie' %>
+                </button>
+              </form>
             </div>
           </div>
           <% if (l.materials_list) { %>

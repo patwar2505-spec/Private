@@ -33,27 +33,49 @@ function visibleRequestOr403(req, res) {
 // i decyduje o powiadomieniach (pkt 5, 8).
 router.get('/', (req, res) => {
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(req.user.id);
-  const scope = req.query.widok === 'wszystkie' ? 'all' : 'matched';
+  const onlyHidden = req.query.widok === 'ukryte';
+  const scope = req.query.widok === 'wszystkie' || onlyHidden ? 'all' : 'matched';
 
   const listings = repo.listingsForProvider(req.user, {
     kind: 'material',
     scope,
+    hidden: onlyHidden ? 'only' : 'exclude',
     city: req.query.miasto || null,
     maxKm: req.query.promien || null,
     q: req.query.szukaj || null,
   });
 
   res.render('wholesaler/dashboard', {
-    title: scope === 'all' ? 'Wszystkie zapytania' : 'Zapytania w moim obszarze',
+    title: onlyHidden ? 'Ukryte zapytania' : scope === 'all' ? 'Wszystkie zapytania' : 'Zapytania w moim obszarze',
+    onlyHidden,
     profile,
     area: profile ? formatArea(profile.city, profile.radius_km) : null,
     listings,
     scope,
     filters: { miasto: req.query.miasto || '', promien: req.query.promien || '', szukaj: req.query.szukaj || '' },
     matchedCount: repo.matchedCount(req.user, 'material'),
+    hiddenCount: repo.hiddenCount(req.user, 'material'),
     totalCount: repo.listingsForProvider(req.user, { kind: 'material', scope: 'all' }).length,
     cities: db.prepare("SELECT DISTINCT city FROM listings WHERE wants_materials = 1 ORDER BY city").all().map((c) => c.city),
   });
+});
+
+// "Tego nie chce": osobiste ukrycie zapytania, tak samo jak u wykonawcy.
+router.post('/zapytania/:id/ukryj', (req, res) => {
+  const listing = visibleRequestOr403(req, res);
+  if (!listing) return;
+  db.prepare('INSERT OR IGNORE INTO hidden_listings (user_id, listing_id) VALUES (?, ?)').run(req.user.id, listing.id);
+  const back = typeof req.body.back === 'string' && req.body.back.startsWith('/hurtownia') ? req.body.back : '/hurtownia';
+  res.redirect(
+    back + (back.includes('?') ? '&' : '?') + 'tip=' +
+      encodeURIComponent(`Zapytanie #${listing.id} schowane. Znajdziesz je pod „Ukryte przeze mnie” i możesz przywrócić.`)
+  );
+});
+
+router.post('/zapytania/:id/odkryj', (req, res) => {
+  db.prepare('DELETE FROM hidden_listings WHERE user_id = ? AND listing_id = ?').run(req.user.id, req.params.id);
+  const back = typeof req.body.back === 'string' && req.body.back.startsWith('/hurtownia') ? req.body.back : '/hurtownia?widok=ukryte';
+  res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent('Zapytanie wróciło na listę.'));
 });
 
 router.get('/zapytania/:id', (req, res) => {
@@ -158,7 +180,7 @@ router.post('/zapytania/:id/wycena', (req, res) => {
   if (!hasPrice) hints.push('bez ceny klient zobaczy „cena do ustalenia” — dopisz ją w aktualizacji, gdy sprawdzisz stany');
   if (!items.length && typedTotal !== null) hints.push('rozpisane pozycje pomagają klientowi porównać ofertę z inną hurtownią');
   if (!(req.body.delivery_term || '').trim()) hints.push('termin dostawy bywa ważniejszy od ceny');
-  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ')) : '';
+  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ') + '. Wszystko działa też bez tego.') : '';
 
   res.redirect(
     `/hurtownia/oferty/${offerId}?ok=` + encodeURIComponent('Wycena materiałów wysłana do klienta.') + tip

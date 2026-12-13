@@ -785,6 +785,83 @@ async function login(email, password = 'demo1234') {
   check('Klient nie zamknie zgłoszenia', obcyAdmin.status === 403 || (obcyAdmin.location || '').includes('/logowanie'),
     `status ${obcyAdmin.status}`);
 
+  // --- „Tego nie chcę”: wykonawca ukrywa zlecenie ze swojej listy ---
+  // Zaczynamy od czystego stanu — poprzednie przebiegi mogły coś zostawić ukryte.
+  for (let i = 0; i < 20; i++) {
+    const lista = await wykonawca.req('/wykonawca?widok=ukryte');
+    const zostalo = [...new Set([...lista.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1]))];
+    if (!zostalo.length) break;
+    await wykonawca.req(`/wykonawca/zlecenia/${zostalo[0]}/odkryj`, { method: 'POST', form: {} });
+  }
+
+  const tablicaPrzed = await wykonawca.req('/wykonawca?widok=wszystkie');
+  const doUkryciaId = [...tablicaPrzed.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1])[0];
+  check('Jest co ukrywać', !!doUkryciaId);
+  check('Na karcie zlecenia jest przycisk ukrycia', /Nie interesuje mnie/.test(tablicaPrzed.text));
+
+  const ukryte = await wykonawca.req(`/wykonawca/zlecenia/${doUkryciaId}/ukryj`, {
+    method: 'POST', form: { back: '/wykonawca?widok=wszystkie' },
+  });
+  check('Ukrycie przechodzi', ukryte.status === 302, `status ${ukryte.status}`);
+  check('Wykonawca dowiaduje się, gdzie szukać ukrytych',
+    /Ukryte/.test(decodeURIComponent(ukryte.location || '')));
+  check('Po ukryciu widać licznik ukrytych',
+    /Ukryte przeze mnie \(1\)/.test((await wykonawca.req('/wykonawca?widok=wszystkie')).text));
+
+  const tablicaPo = await wykonawca.req('/wykonawca?widok=wszystkie');
+  check('Ukryte zlecenie znika z tablicy',
+    !tablicaPo.text.includes(`/wykonawca/zlecenia/${doUkryciaId}"`));
+  const dopasowanePo = await wykonawca.req('/wykonawca');
+  check('Ukryte zlecenie znika też z „Dopasowanych do mnie”',
+    !dopasowanePo.text.includes(`/wykonawca/zlecenia/${doUkryciaId}"`));
+
+  const listaUkrytych = await wykonawca.req('/wykonawca?widok=ukryte');
+  check('Ukryte zlecenie jest na liście ukrytych',
+    listaUkrytych.text.includes(`/wykonawca/zlecenia/${doUkryciaId}"`));
+  check('Na liście ukrytych nie proponujemy wyceny, tylko przywrócenie',
+    /Przywróć/.test(listaUkrytych.text));
+  check('Lista ukrytych tłumaczy, że ukrycie widzi tylko wykonawca',
+    /ukrycie działa tylko u Ciebie/i.test(listaUkrytych.text));
+
+  // Ukrycie jest osobiste: drugi wykonawca widzi zlecenie normalnie.
+  const uKolegi = await dekarz.req('/wykonawca?widok=wszystkie');
+  check('Ukrycie u jednego wykonawcy nie chowa zlecenia innym',
+    uKolegi.text.includes(`/wykonawca/zlecenia/${doUkryciaId}"`));
+  const uKlienta = await klient.req(`/klient/zlecenia/${doUkryciaId}`);
+  check('Klient nie widzi, że ktoś ukrył jego zlecenie',
+    uKlienta.status === 200 && !/ukry/i.test(uKlienta.text), `status ${uKlienta.status}`);
+
+  // Ukryte zlecenie nadal można otworzyć z linku — z adnotacją.
+  const zLinku = await wykonawca.req(`/wykonawca/zlecenia/${doUkryciaId}`);
+  check('Ukryte zlecenie otwarte z linku mówi, że jest ukryte',
+    zLinku.status === 200 && /To zlecenie masz ukryte/.test(zLinku.text), `status ${zLinku.status}`);
+
+  const przywrocone2 = await wykonawca.req(`/wykonawca/zlecenia/${doUkryciaId}/odkryj`, {
+    method: 'POST', form: { back: '/wykonawca?widok=wszystkie' },
+  });
+  check('Przywrócenie przechodzi', przywrocone2.status === 302, `status ${przywrocone2.status}`);
+  const tablicaZnowu = await wykonawca.req('/wykonawca?widok=wszystkie');
+  check('Przywrócone zlecenie wraca na tablicę',
+    tablicaZnowu.text.includes(`/wykonawca/zlecenia/${doUkryciaId}"`));
+  check('Link do ukrytych znika, gdy nie ma nic ukrytego', !/widok=ukryte/.test(tablicaZnowu.text));
+
+  // Hurtownia ma to samo.
+  const zapytaniaPrzed = await hurtownia.req('/hurtownia?widok=wszystkie');
+  const zapId = [...zapytaniaPrzed.text.matchAll(/\/hurtownia\/zapytania\/(\d+)"/g)].map((m) => m[1])[0];
+  if (zapId) {
+    await hurtownia.req(`/hurtownia/zapytania/${zapId}/ukryj`, { method: 'POST', form: {} });
+    const zapytaniaPo = await hurtownia.req('/hurtownia?widok=wszystkie');
+    check('Hurtownia też ukryje zapytanie', !zapytaniaPo.text.includes(`/hurtownia/zapytania/${zapId}"`));
+    const ukryteHurt = await hurtownia.req('/hurtownia?widok=ukryte');
+    check('Ukryte zapytanie jest na liście ukrytych hurtowni',
+      ukryteHurt.text.includes(`/hurtownia/zapytania/${zapId}"`));
+    await hurtownia.req(`/hurtownia/zapytania/${zapId}/odkryj`, { method: 'POST', form: {} });
+    const wrocilo = await hurtownia.req('/hurtownia?widok=wszystkie');
+    check('Zapytanie hurtowni wraca po przywróceniu', wrocilo.text.includes(`/hurtownia/zapytania/${zapId}"`));
+  } else {
+    results.push('  —    Test ukrywania u hurtowni pominięty (brak zapytań)');
+  }
+
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);
   process.exit(fail ? 1 : 0);

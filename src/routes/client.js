@@ -159,7 +159,7 @@ router.post('/nowe', upload.array('photos', 10), (req, res) => {
     fieldCount: fields.length,
     hasDescription: Boolean((req.body.description || '').trim()),
   });
-  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ')) : '';
+  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ') + '. Wszystko działa też bez tego.') : '';
 
   if (publish) {
     const listing = repo.getListing(listingId);

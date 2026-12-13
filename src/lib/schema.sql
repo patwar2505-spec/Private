@@ -268,3 +268,14 @@ CREATE TABLE IF NOT EXISTS offer_templates (
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_templates_owner ON offer_templates(owner_id);
+
+-- Zlecenia ukryte przez konkretnego wykonawcę albo hurtownię.
+-- Czysto osobisty filtr widoku: nie dotyka ogłoszenia, nie widzi go klient
+-- ani inni wykonawcy. „Tego nie chcę” ma znaczyć tyle, że znika z MOJEJ listy.
+CREATE TABLE IF NOT EXISTS hidden_listings (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, listing_id)
+);
+CREATE INDEX IF NOT EXISTS idx_hidden_user ON hidden_listings(user_id);

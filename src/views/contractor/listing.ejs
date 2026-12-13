@@ -3,6 +3,13 @@
   <%- include('../partials/flash') %>
   <div class="row small muted"><a href="/wykonawca">← Zlecenia w moim obszarze</a></div>
 
+  <% if (hiddenByMe) { %>
+    <div class="alert alert-tip">
+      <strong>To zlecenie masz ukryte.</strong> Nie pokazuje się na Twojej liście — ale klient i inni
+      wykonawcy widzą je normalnie. Możesz je przywrócić przyciskiem obok tytułu.
+    </div>
+  <% } %>
+
   <% if (listing.status === 'cancelled') { %>
     <div class="alert alert-warn">
       <strong>Klient wycofał to zlecenie.</strong> Nie da się go już wycenić. Widzisz je tylko dlatego,
@@ -27,6 +34,10 @@
         <% } else if (listing.status !== 'cancelled') { %>
           <a class="btn btn-accent btn-lg" href="/wykonawca/zlecenia/<%= listing.id %>/wycena">Złóż wycenę</a>
         <% } %>
+        <form method="post" action="/wykonawca/zlecenia/<%= listing.id %>/<%= hiddenByMe ? 'odkryj' : 'ukryj' %>" style="margin:0">
+          <input type="hidden" name="back" value="/wykonawca/zlecenia/<%= listing.id %>">
+          <button class="btn btn-ghost" type="submit"><%= hiddenByMe ? 'Przywróć na listę' : 'Nie interesuje mnie' %></button>
+        </form>
       </div>
     </div>
 

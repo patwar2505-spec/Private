@@ -146,7 +146,10 @@ const profileCategoryIds = (userId) =>
  *        'all'     — wszystkie aktualne, z opcjonalnymi filtrami ręcznymi
  */
 function listingsForProvider(user, opts = {}) {
-  const { kind = 'work', scope = 'matched', categoryId = null, city = null, maxKm = null, q = null, onlyNew = false } = opts;
+  const {
+    kind = 'work', scope = 'matched', categoryId = null, city = null,
+    maxKm = null, q = null, onlyNew = false, hidden = 'exclude',
+  } = opts;
 
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(user.id);
   const myCats = profileCategoryIds(user.id);
@@ -180,11 +183,17 @@ function listingsForProvider(user, opts = {}) {
       matched: inArea && categoryMatch,
       photo_count: db.prepare('SELECT COUNT(*) c FROM photos WHERE listing_id = ? AND is_hidden = 0').get(l.id).c,
       my_offer: db.prepare('SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ?').get(l.id, user.id) || null,
+      hidden_by_me: !!db.prepare('SELECT 1 FROM hidden_listings WHERE user_id = ? AND listing_id = ?').get(user.id, l.id),
       invited: !!db.prepare('SELECT 1 FROM invitations WHERE listing_id = ? AND contractor_id = ?').get(l.id, user.id),
     };
   });
 
   let out = enriched;
+
+  // Zlecenia odrzucone recznie ("tego nie chce") znikaja z kazdego widoku
+  // oprocz wlasnej listy ukrytych. To filtr osobisty - ogloszenie zyje dalej.
+  if (hidden === 'exclude') out = out.filter((l) => !l.hidden_by_me);
+  else if (hidden === 'only') out = out.filter((l) => l.hidden_by_me);
 
   // "Tylko te, ktorych jeszcze nie wycenilem" - dziala na obu zakladkach,
   // bo wykonawca z czasem ma wycenione pol tablicy i szuka tego, co nowe.
@@ -221,6 +230,11 @@ function listingsForProvider(user, opts = {}) {
     });
   }
   return out;
+}
+
+/** Ile zleceń wykonawca schował — do etykiety „Ukryte (N)”. */
+function hiddenCount(user, kind = 'work') {
+  return listingsForProvider(user, { kind, scope: 'all', hidden: 'only' }).length;
 }
 
 /** Ile aktualnych zleceń pasuje do profilu — do licznika przy zakładce. */
@@ -277,5 +291,5 @@ module.exports = {
   categoryTree, categoryPath, fieldsFor, answersFor, photosFor,
   getListing, listingWithDetails, tipsFor, offersForListing, offerVariants, offerItems,
   ratingFor, reviewsFor, profileOf, profileCategoryIds,
-  listingsForProvider, matchedCount, nextOfferNumber, popularCategories,
+  listingsForProvider, matchedCount, hiddenCount, nextOfferNumber, popularCategories,
 };

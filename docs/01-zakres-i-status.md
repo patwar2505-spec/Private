@@ -143,6 +143,10 @@ Rzeczy, o które nie prosiłeś wprost, ale które wychodzą z problemu opisaneg
   nie „0 km od Ciebie”.
 - **[G]** Wykonawca jednym kliknięciem chowa z tablicy zlecenia, które już wycenił („Ukryj te, które
   już wyceniłem”) — po kilku tygodniach to połowa listy.
+- **[G]** „Nie interesuje mnie”: wykonawca (i tak samo hurtownia) chowa pojedyncze zlecenie z własnej
+  listy. Filtr jest czysto osobisty — ogłoszenie nie zmienia stanu, klient i inni wykonawcy widzą je
+  bez zmian i nikt nie dostaje sygnału o ukryciu. Schowane zlecenia mają własny widok „Ukryte przeze
+  mnie (N)” i wracają jednym kliknięciem; otwarte z linku pokazują adnotację.
 - **[G]** Wzór opisu dla kategorii, wstawiany do formularza jednym kliknięciem.
 - **[G]** Miernik kompletności ogłoszenia z informacją, czego brakuje.
 - **[G]** Wyliczenia pomocnicze w formularzu: powierzchnia robót, zapas materiału, liczba przęseł.

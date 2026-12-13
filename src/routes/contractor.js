@@ -42,11 +42,14 @@ function visibleListingOr403(req, res) {
 // ustawiają domyślny widok i decydują o powiadomieniach (pkt 5), nie o dostępie.
 router.get('/', (req, res) => {
   const profile = db.prepare('SELECT * FROM profiles WHERE user_id = ?').get(req.user.id);
-  const scope = req.query.widok === 'wszystkie' ? 'all' : 'matched';
+  // Trzeci widok obok "dopasowane" i "wszystkie": to, co wykonawca sam schowal.
+  const onlyHidden = req.query.widok === 'ukryte';
+  const scope = req.query.widok === 'wszystkie' || onlyHidden ? 'all' : 'matched';
 
   const listings = repo.listingsForProvider(req.user, {
     kind: 'work',
     scope,
+    hidden: onlyHidden ? 'only' : 'exclude',
     categoryId: req.query.kategoria || null,
     city: req.query.miasto || null,
     maxKm: req.query.promien || null,
@@ -55,7 +58,8 @@ router.get('/', (req, res) => {
   });
 
   res.render('contractor/dashboard', {
-    title: scope === 'all' ? 'Wszystkie zlecenia' : 'Zlecenia dopasowane do mnie',
+    title: onlyHidden ? 'Ukryte zlecenia' : scope === 'all' ? 'Wszystkie zlecenia' : 'Zlecenia dopasowane do mnie',
+    onlyHidden,
     profile,
     area: profile ? formatArea(profile.city, profile.radius_km) : null,
     listings,
@@ -68,6 +72,7 @@ router.get('/', (req, res) => {
       nowe: req.query.nowe === '1',
     },
     matchedCount: repo.matchedCount(req.user, 'work'),
+    hiddenCount: repo.hiddenCount(req.user, 'work'),
     totalCount: repo.listingsForProvider(req.user, { kind: 'work', scope: 'all' }).length,
     cats: repo.categoryTree('work'),
     cities: db.prepare('SELECT DISTINCT city FROM listings ORDER BY city').all().map((c) => c.city),
@@ -111,9 +116,36 @@ router.get('/zlecenia/:id', (req, res) => {
     title: detail.title,
     listing: detail,
     myOffer: db.prepare('SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ? ORDER BY version DESC').get(listing.id, req.user.id) || null,
+    hiddenByMe: !!db.prepare('SELECT 1 FROM hidden_listings WHERE user_id = ? AND listing_id = ?').get(req.user.id, listing.id),
     invitation: db.prepare('SELECT * FROM invitations WHERE listing_id = ? AND contractor_id = ?').get(listing.id, req.user.id) || null,
     competitorCount: db.prepare("SELECT COUNT(*) c FROM offers WHERE listing_id = ? AND offer_kind='work' AND status='pending'").get(listing.id).c,
   });
+});
+
+// ---------- "Tego nie chce": osobiste ukrycie zlecenia ----------
+// Wykonawca przeglada tablice codziennie i co drugie zlecenie go nie dotyczy.
+// Ukrycie dziala tylko na jego widok - ogloszenie zyje dalej, klient nic nie widzi.
+function backTo(req, fallback) {
+  const b = req.body.back;
+  return typeof b === 'string' && b.startsWith('/wykonawca') ? b : fallback;
+}
+
+router.post('/zlecenia/:id/ukryj', (req, res) => {
+  const listing = visibleListingOr403(req, res);
+  if (!listing) return;
+  db.prepare('INSERT OR IGNORE INTO hidden_listings (user_id, listing_id) VALUES (?, ?)').run(req.user.id, listing.id);
+
+  const back = backTo(req, '/wykonawca');
+  res.redirect(
+    back + (back.includes('?') ? '&' : '?') + 'tip=' +
+      encodeURIComponent(`Zlecenie #${listing.id} schowane. Znajdziesz je pod „Ukryte przeze mnie” i możesz przywrócić.`)
+  );
+});
+
+router.post('/zlecenia/:id/odkryj', (req, res) => {
+  db.prepare('DELETE FROM hidden_listings WHERE user_id = ? AND listing_id = ?').run(req.user.id, req.params.id);
+  const back = backTo(req, '/wykonawca?widok=ukryte');
+  res.redirect(back + (back.includes('?') ? '&' : '?') + 'ok=' + encodeURIComponent('Zlecenie wróciło na listę.'));
 });
 
 // ---------- Formularz wyceny (pkt 7) ----------
@@ -278,7 +310,7 @@ router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) 
   // Jednorazowa zachęta: kto rozpisał wycenę, ten nie musi pisać jej drugi raz.
   if (items.length >= 2 && !templates.listFor(req.user.id).length)
     hints.push('tę rozpiskę możesz zapisać jako szablon i wstawić ją przy kolejnej wycenie');
-  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ')) : '';
+  const tip = hints.length ? '&tip=' + encodeURIComponent(hints.join('; ') + '. Wszystko działa też bez tego.') : '';
 
   res.redirect(
     `/wykonawca/oferty/${offerId}?ok=` +

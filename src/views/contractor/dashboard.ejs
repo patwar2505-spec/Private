@@ -4,10 +4,15 @@
 
   <div class="row-between">
     <div>
-      <h1 style="margin:0">Zlecenia</h1>
+      <h1 style="margin:0"><%= onlyHidden ? 'Ukryte przeze mnie' : 'Zlecenia' %></h1>
       <div class="small muted">
-        Wszystkie aktualne zlecenia są wystawione na platformie i widoczne dla zarejestrowanych wykonawców.
-        <% if (area) { %>Twój obszar: <strong><%= area %></strong> — na jego podstawie dostajesz powiadomienia.<% } %>
+        <% if (onlyHidden) { %>
+          Te zlecenia schowałeś z własnej listy. Klient i inni wykonawcy widzą je normalnie —
+          ukrycie działa tylko u Ciebie. Każde możesz przywrócić.
+        <% } else { %>
+          Wszystkie aktualne zlecenia są wystawione na platformie i widoczne dla zarejestrowanych wykonawców.
+          <% if (area) { %>Twój obszar: <strong><%= area %></strong> — na jego podstawie dostajesz powiadomienia.<% } %>
+        <% } %>
       </div>
     </div>
     <a class="btn" href="/wykonawca/profil">Ustawienia obszaru</a>
@@ -32,10 +37,10 @@
   </form>
 
   <div class="tabs">
-    <a href="/wykonawca" class="<%= scope === 'matched' ? 'active' : '' %>">
+    <a href="/wykonawca" class="<%= scope === 'matched' && !onlyHidden ? 'active' : '' %>">
       Dopasowane do mnie <span class="badge"><%= matchedCount %></span>
     </a>
-    <a href="/wykonawca?widok=wszystkie" class="<%= scope === 'all' ? 'active' : '' %>">
+    <a href="/wykonawca?widok=wszystkie" class="<%= scope === 'all' && !onlyHidden ? 'active' : '' %>">
       Wszystkie zlecenia <span class="badge"><%= totalCount %></span>
     </a>
     <a href="/wykonawca/zaproszenia">
@@ -54,16 +59,23 @@
     if (filters.promien) qs.push('promien=' + encodeURIComponent(filters.promien));
     const bezNowych = '/wykonawca' + (qs.length ? '?' + qs.join('&') : '');
     const tylkoNowe = '/wykonawca?' + qs.concat('nowe=1').join('&');
+    // Dokad wrocic po schowaniu albo przywroceniu zlecenia - na ten sam widok.
+    const backHere = onlyHidden ? '/wykonawca?widok=ukryte' : (filters.nowe ? tylkoNowe : bezNowych);
   %>
   <div class="row small">
-    <% if (filters.nowe) { %>
+    <% if (onlyHidden) { %>
+      <a class="btn btn-sm btn-primary" href="/wykonawca">← Wróć do zleceń</a>
+    <% } else if (filters.nowe) { %>
       <a class="btn btn-sm btn-accent" href="<%= bezNowych %>">Pokazuję tylko nowe — wróć do wszystkich</a>
     <% } else { %>
       <a class="btn btn-sm" href="<%= tylkoNowe %>">Ukryj te, które już wyceniłem</a>
     <% } %>
+    <% if (hiddenCount && !onlyHidden) { %>
+      <a class="btn btn-sm btn-ghost" href="/wykonawca?widok=ukryte">Ukryte przeze mnie (<%= hiddenCount %>)</a>
+    <% } %>
   </div>
 
-  <% if (scope === 'all') { %>
+  <% if (scope === 'all' && !onlyHidden) { %>
     <form class="card card-tight" method="get" action="/wykonawca">
       <input type="hidden" name="widok" value="wszystkie">
       <% if (filters.nowe) { %><input type="hidden" name="nowe" value="1"><% } %>
@@ -111,6 +123,10 @@
       <% } else if (filters.szukaj) { %>
         Nic nie pasuje do „<%= filters.szukaj %>”.
         <div style="margin-top:.75rem"><a class="btn btn-primary" href="/wykonawca?widok=wszystkie">Pokaż wszystkie zlecenia</a></div>
+      <% } else if (onlyHidden) { %>
+        Nic nie ukryłeś. Zlecenie, które Cię nie interesuje, schowasz przyciskiem „Nie interesuje mnie”
+        — zniknie z Twojej listy, a klient i inni wykonawcy nic o tym nie wiedzą.
+        <div style="margin-top:.75rem"><a class="btn btn-primary" href="/wykonawca">Wróć do zleceń</a></div>
       <% } else if (filters.nowe) { %>
         Wyceniłeś już wszystko, co tu jest. Nowe zlecenia pokażą się same.
         <div style="margin-top:.75rem"><a class="btn btn-primary" href="<%= bezNowych %>">Pokaż też wycenione</a></div>
@@ -141,9 +157,15 @@
             <div class="row">
               <% if (l.my_offer) { %>
                 <a class="btn btn-sm" href="/wykonawca/oferty/<%= l.my_offer.id %>">Już wyceniłeś — <%= l.my_offer.number %></a>
-              <% } else { %>
+              <% } else if (!onlyHidden) { %>
                 <a class="btn btn-sm btn-accent" href="/wykonawca/zlecenia/<%= l.id %>/wycena">Złóż wycenę</a>
               <% } %>
+              <form method="post" action="/wykonawca/zlecenia/<%= l.id %>/<%= onlyHidden ? 'odkryj' : 'ukryj' %>" style="margin:0">
+                <input type="hidden" name="back" value="<%= backHere %>">
+                <button class="btn btn-sm btn-ghost" type="submit">
+                  <%= onlyHidden ? 'Przywróć' : 'Nie interesuje mnie' %>
+                </button>
+              </form>
             </div>
           </div>
           <% if (l.description) { %>

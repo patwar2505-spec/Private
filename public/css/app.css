@@ -326,3 +326,7 @@ table.data input.calc:not(:placeholder-shown) { background: #fff; font-weight: 6
 .report > summary { cursor: pointer; list-style: none; text-decoration: underline dotted; }
 .report > summary::-webkit-details-marker { display: none; }
 .report input[type="text"] { flex: 1 1 14rem; min-width: 0; }
+
+/* Cichy przycisk: dziala, ale nie konkuruje wzrokowo z glowna akcja na karcie */
+.btn-ghost { background: transparent; border-color: transparent; color: var(--ink-3); }
+.btn-ghost:hover { background: var(--line-2); border-color: var(--line); color: var(--ink); }

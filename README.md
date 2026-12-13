@@ -151,6 +151,19 @@ Wykonawca, który robi dwadzieścia podobnych wycen, nie musi za każdym razem r
 - Szablony są prywatne — widzi je tylko ich właściciel, klient nigdy. Lista z licznikiem użyć
   i usuwaniem siedzi pod `/wykonawca/szablony`.
 
+## Porządek na tablicy wykonawcy
+
+Wykonawca zagląda na tablicę codziennie, a sporej części zleceń po prostu nie weźmie. Dwa filtry
+robią z tego listę, którą da się przejrzeć przy kawie:
+
+- **„Nie interesuje mnie”** przy każdym zleceniu — znika z jego listy od razu. To filtr wyłącznie
+  osobisty: klient i pozostali wykonawcy widzą ogłoszenie bez zmian, nikt nie dostaje sygnału,
+  że ktoś je schował. Schowane zlecenia siedzą pod **„Ukryte przeze mnie (N)”** i wracają jednym
+  kliknięciem; otwarte z linku pokazują adnotację, że są ukryte.
+- **„Ukryj te, które już wyceniłem”** — po kilku tygodniach to połowa tablicy.
+
+Hurtownia ma dokładnie to samo na liście zapytań materiałowych.
+
 ## Ułatwienia dla klienta przy wystawianiu zlecenia
 
 Klient rzadko wie, co wykonawca musi usłyszeć, żeby wycenić pracę. Formularz prowadzi go za rękę
