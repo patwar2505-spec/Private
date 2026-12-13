@@ -71,6 +71,13 @@ router.get('/zapytania/:id', (req, res) => {
 router.get('/zapytania/:id/wycena', (req, res) => {
   const listing = visibleRequestOr403(req, res);
   if (!listing) return;
+  // Wycofanego zlecenia nie wycenia sie na nowo. Podglad zostaje dla tych,
+  // ktorzy zdazyli zlozyc oferte - ale praca juz nie istnieje.
+  if (listing.status === 'cancelled') {
+    return res.redirect(
+      `/hurtownia/zapytania/${listing.id}?err=` + encodeURIComponent('Klient wycofał to zlecenie — nie da się go już wycenić.')
+    );
+  }
   const existing = db.prepare("SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ? AND status IN ('pending','accepted')").get(listing.id, req.user.id);
   if (existing && req.query.aktualizacja !== '1') {
     return res.redirect(`/hurtownia/oferty/${existing.id}?ok=` + encodeURIComponent('Masz już wycenę do tego zapytania.'));
@@ -85,6 +92,13 @@ router.get('/zapytania/:id/wycena', (req, res) => {
 router.post('/zapytania/:id/wycena', (req, res) => {
   const listing = visibleRequestOr403(req, res);
   if (!listing) return;
+  // Wycofanego zlecenia nie wycenia sie na nowo. Podglad zostaje dla tych,
+  // ktorzy zdazyli zlozyc oferte - ale praca juz nie istnieje.
+  if (listing.status === 'cancelled') {
+    return res.redirect(
+      `/hurtownia/zapytania/${listing.id}?err=` + encodeURIComponent('Klient wycofał to zlecenie — nie da się go już wycenić.')
+    );
+  }
 
   // Wycena wychodzi zawsze — także bez rozpisanych pozycji. Hurtownia może podać
   // samą cenę łączną ("komplet materiału na to zlecenie: 9 800 zł") i to wystarczy.

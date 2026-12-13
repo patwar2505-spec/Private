@@ -96,6 +96,10 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Po akceptacji obie strony dostają dane kontaktowe, oferent dostaje powiadomienie o wyborze.
 - **[G]** Odrzucenie z listy powodów ze specyfikacji, pojedynczo i hurtem; każdy oferent widzi decyzję i powód własnej oferty.
 - **[G]** Zaktualizowana wersja po pomiarze — poprzednia trafia do historii, numer oferty zachowany z sufiksem wersji.
+- **[G]** Wycofanie zlecenia przez klienta, z nieobowiązkowym powodem i przywróceniem jednym kliknięciem.
+  Zlecenie znika z tablicy, wykonawcy czekający na decyzję dostają powiadomienie, a kto zdążył złożyć
+  wycenę, widzi zlecenie dalej z adnotacją i nie wyceni go drugi raz. Zlecenia z już wybranym wykonawcą
+  nie wycofuje się jednym kliknięciem.
 - **[G]** Wycofanie własnej wyceny przez wykonawcę i hurtownię, z nieobowiązkowym powodem. Klient dostaje
   powiadomienie i widzi powód przy ofercie; wycofanej wyceny nie da się zaakceptować, a wystawca może
   później złożyć nową. Wyceny już wybranej nie wycofuje się jednym kliknięciem — tam odsyłamy do rozmowy.

@@ -666,6 +666,76 @@ async function login(email, password = 'demo1234') {
     results.push('  —    Test wycofania u hurtowni pominięty (brak wyceny czekającej na decyzję)');
   }
 
+  // --- Wycofanie zlecenia przez klienta (odpowiednik wycofania wyceny) ---
+  const doWycofania = await klient.req('/klient/nowe', {
+    method: 'POST',
+    form: { category_id: form.category_id, title: 'Zlecenie do wycofania', city: 'Rybnik',
+            description: 'Zlecenie testowe na potrzeby wycofania.', action: 'publish' },
+  });
+  const cancelId = Number((doWycofania.location || '').match(/zlecenia\/(\d+)/)[1]);
+
+  // Wykonawca zdąży złożyć wycenę — ma dostać powiadomienie o wycofaniu.
+  await wykonawca.req(`/wykonawca/zlecenia/${cancelId}/wycena`, {
+    method: 'POST', form: { variant: 'labor_only', price_min_labor_only: '3000' },
+  });
+
+  const przedWycof = await klient.req(`/klient/zlecenia/${cancelId}`);
+  check('Klient widzi możliwość wycofania zlecenia', /Wycofaj zlecenie/.test(przedWycof.text));
+
+  const naTablicy = await wykonawca.req('/wykonawca?widok=wszystkie');
+  check('Zlecenie jest na tablicy, zanim je wycofamy', naTablicy.text.includes(`/wykonawca/zlecenia/${cancelId}"`));
+
+  const wycofane = await klient.req(`/klient/zlecenia/${cancelId}/wycofaj`, {
+    method: 'POST', form: { reason: 'Przekładam remont na przyszły rok' },
+  });
+  check('Wycofanie zlecenia przechodzi', wycofane.status === 302, `status ${wycofane.status}`);
+  check('Klient dowiaduje się, że wykonawcy zostali powiadomieni',
+    /Powiadomiliśmy/.test(decodeURIComponent(wycofane.location || '')));
+
+  const poWycof = await klient.req(`/klient/zlecenia/${cancelId}`);
+  check('Zlecenie jest oznaczone jako wycofane', /To zlecenie jest wycofane/.test(poWycof.text));
+  check('Wycofanego zlecenia nie wycofasz drugi raz', !/Wycofaj zlecenie/.test(poWycof.text));
+
+  const zniklo = await wykonawca.req('/wykonawca?widok=wszystkie');
+  check('Wycofane zlecenie znika z tablicy wykonawców',
+    !zniklo.text.includes(`/wykonawca/zlecenia/${cancelId}"`));
+  // Wykonawca, ktory zdazyl zlozyc wycene, widzi zlecenie dalej - ale wie, co sie stalo
+  // i nie wyceni go drugi raz.
+  const wejscie = await wykonawca.req(`/wykonawca/zlecenia/${cancelId}`);
+  check('Wykonawca z wyceną widzi, że klient wycofał zlecenie',
+    wejscie.status === 200 && /Klient wycofał to zlecenie/.test(wejscie.text), `status ${wejscie.status}`);
+  check('Na wycofanym zleceniu nie ma już przycisku wyceny', !/Złóż wycenę/.test(wejscie.text));
+  const proboWycenic = await wykonawca.req(`/wykonawca/zlecenia/${cancelId}/wycena`);
+  check('Wycofanego zlecenia nie da się wycenić',
+    proboWycenic.status === 302 && /nie da się go już wycenić/.test(decodeURIComponent(proboWycenic.location || '')),
+    `status ${proboWycenic.status}`);
+  const obcyWykonawca = await dekarz.req(`/wykonawca/zlecenia/${cancelId}`);
+  check('Wykonawca bez wyceny nie wejdzie w wycofane zlecenie',
+    obcyWykonawca.status === 403, `status ${obcyWykonawca.status}`);
+
+  const powiadomienia = await wykonawca.req('/powiadomienia');
+  check('Wykonawca dostał powiadomienie o wycofaniu', /wycofał zlecenie/i.test(powiadomienia.text));
+
+  const przywrocone = await klient.req(`/klient/zlecenia/${cancelId}/przywroc`, { method: 'POST', form: {} });
+  check('Przywrócenie zlecenia przechodzi', przywrocone.status === 302, `status ${przywrocone.status}`);
+  const znowuNaTablicy = await wykonawca.req('/wykonawca?widok=wszystkie');
+  check('Przywrócone zlecenie wraca na tablicę',
+    znowuNaTablicy.text.includes(`/wykonawca/zlecenia/${cancelId}"`));
+
+  const obcyWycofuje = await klient2.req(`/klient/zlecenia/${cancelId}/wycofaj`, { method: 'POST', form: {} });
+  check('Cudzego zlecenia nie wycofasz', obcyWycofuje.status === 403, `status ${obcyWycofuje.status}`);
+
+  // Zlecenie z juz wybranym wykonawcą: szukamy takiego, ktore przeszlo w 'work_closed'.
+  const historia = await klient.req('/klient');
+  const zamknieteId = (historia.text.match(/zlecenia\/(\d+)">[^<]*<\/a>[\s\S]{0,200}?Wykonawca wybrany/) || [])[1];
+  if (zamknieteId) {
+    const zWykonawca = await klient.req(`/klient/zlecenia/${zamknieteId}/wycofaj`, { method: 'POST', form: {} });
+    check('Zlecenia z wybranym wykonawcą nie wycofuje się jednym kliknięciem',
+      /Dogadajcie się/.test(decodeURIComponent(zWykonawca.location || '')), zWykonawca.location || '');
+  } else {
+    results.push('  —    Test zlecenia z wybranym wykonawcą pominięty (brak takiego w bazie)');
+  }
+
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);
   process.exit(fail ? 1 : 0);

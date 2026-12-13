@@ -3,6 +3,13 @@
   <%- include('../partials/flash') %>
   <div class="row small muted"><a href="/wykonawca">← Zlecenia w moim obszarze</a></div>
 
+  <% if (listing.status === 'cancelled') { %>
+    <div class="alert alert-warn">
+      <strong>Klient wycofał to zlecenie.</strong> Nie da się go już wycenić. Widzisz je tylko dlatego,
+      że złożyłeś wcześniej wycenę — zostaje w Twojej historii.
+    </div>
+  <% } %>
+
   <div class="card">
     <div class="card-head">
       <div>
@@ -17,7 +24,7 @@
       <div class="row">
         <% if (myOffer) { %>
           <a class="btn btn-primary" href="/wykonawca/oferty/<%= myOffer.id %>">Moja wycena <%= myOffer.number %></a>
-        <% } else { %>
+        <% } else if (listing.status !== 'cancelled') { %>
           <a class="btn btn-accent btn-lg" href="/wykonawca/zlecenia/<%= listing.id %>/wycena">Złóż wycenę</a>
         <% } %>
       </div>

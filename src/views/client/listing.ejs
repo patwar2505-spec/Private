@@ -37,7 +37,13 @@
             <button class="btn btn-primary" type="submit">Opublikuj zlecenie</button>
           </form>
         <% } %>
-        <a class="btn" href="/wykonawcy">Zaproś wykonawcę</a>
+        <% if (listing.status !== 'cancelled') { %>
+          <a class="btn" href="/wykonawcy">Zaproś wykonawcę</a>
+        <% } else { %>
+          <form method="post" action="/klient/zlecenia/<%= listing.id %>/przywroc" style="margin:0">
+            <button class="btn btn-primary" type="submit">Przywróć zlecenie</button>
+          </form>
+        <% } %>
       </div>
     </div>
 
@@ -244,6 +250,36 @@
           </table>
         </div>
       </div>
+    </div>
+  <% } %>
+
+  <!-- Wycofanie zlecenia: odpowiednik wycofania wyceny po stronie klienta -->
+  <% if (listing.status === 'open' || listing.status === 'draft') { %>
+    <div class="card">
+      <h2>Zlecenie już nieaktualne?</h2>
+      <p class="small muted">
+        Wycofaj je, a zniknie z tablicy wykonawców. Wyceny, które już dostałeś, zostaną w historii,
+        a wykonawcy czekający na decyzję dostaną powiadomienie — nie będą liczyć na robotę, której nie ma.
+        Jeśli sprawa wróci, przywrócisz zlecenie jednym kliknięciem.
+      </p>
+      <form method="post" action="/klient/zlecenia/<%= listing.id %>/wycofaj">
+        <div class="field">
+          <label for="cancel_reason">Powód (nieobowiązkowy)</label>
+          <input id="cancel_reason" type="text" name="reason" maxlength="500"
+                 placeholder="np. przekładam remont na przyszły rok">
+        </div>
+        <button class="btn btn-danger" type="submit"
+                onclick="return confirm('Wycofać zlecenie #<%= listing.id %>? Zniknie z tablicy wykonawców.')">
+          Wycofaj zlecenie
+        </button>
+      </form>
+    </div>
+  <% } %>
+
+  <% if (listing.status === 'cancelled') { %>
+    <div class="alert alert-warn">
+      <strong>To zlecenie jest wycofane.</strong> Wykonawcy go nie widzą i nie złożą nowych wycen.
+      Możesz je przywrócić przyciskiem na górze strony.
     </div>
   <% } %>
 </div>

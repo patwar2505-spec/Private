@@ -120,6 +120,13 @@ router.get('/zlecenia/:id', (req, res) => {
 router.get('/zlecenia/:id/wycena', (req, res) => {
   const listing = visibleListingOr403(req, res);
   if (!listing) return;
+  // Wycofanego zlecenia nie wycenia sie na nowo. Podglad zostaje dla tych,
+  // ktorzy zdazyli zlozyc oferte - ale praca juz nie istnieje.
+  if (listing.status === 'cancelled') {
+    return res.redirect(
+      `/wykonawca/zlecenia/${listing.id}?err=` + encodeURIComponent('Klient wycofał to zlecenie — nie da się go już wycenić.')
+    );
+  }
   const existing = db.prepare('SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ? AND status IN (\'pending\',\'accepted\')').get(listing.id, req.user.id);
   if (existing && req.query.aktualizacja !== '1') {
     return res.redirect(`/wykonawca/oferty/${existing.id}?ok=` + encodeURIComponent('Masz już wycenę do tego zlecenia. Możesz wystawić zaktualizowaną wersję.'));
@@ -175,6 +182,13 @@ router.post('/szablony/:id/usun', (req, res) => {
 router.post('/zlecenia/:id/wycena', upload.array('offer_photos', 6), (req, res) => {
   const listing = visibleListingOr403(req, res);
   if (!listing) return;
+  // Wycofanego zlecenia nie wycenia sie na nowo. Podglad zostaje dla tych,
+  // ktorzy zdazyli zlozyc oferte - ale praca juz nie istnieje.
+  if (listing.status === 'cancelled') {
+    return res.redirect(
+      `/wykonawca/zlecenia/${listing.id}?err=` + encodeURIComponent('Klient wycofał to zlecenie — nie da się go już wycenić.')
+    );
+  }
 
   // Wycena wychodzi zawsze. Brak wariantu lub brak ceny to nie błąd — wykonawca
   // bywa na etapie "przyjadę, zmierzę i wtedy podam cenę". Braki pokazujemy potem

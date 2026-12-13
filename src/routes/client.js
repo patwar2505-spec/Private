@@ -254,6 +254,64 @@ router.post('/zlecenia/:id/publikuj', (req, res) => {
   );
 });
 
+// ---------- Wycofanie i przywrocenie wlasnego zlecenia ----------
+// Odpowiednik wycofania wyceny po stronie klienta: robota odpadla, zrobil sam,
+// zalatwil poza platforma. Lepiej zdjac zlecenie, niz zostawic wykonawcow
+// w przekonaniu, ze jest o co walczyc.
+router.post('/zlecenia/:id/wycofaj', (req, res) => {
+  const listing = ownListingOr403(req, res);
+  if (!listing) return;
+
+  if (listing.status === 'work_closed' || listing.status === 'closed') {
+    return res.redirect(
+      `/klient/zlecenia/${listing.id}?err=` +
+        encodeURIComponent('Wykonawca jest już wybrany — tego nie cofniemy jednym kliknięciem. Dogadajcie się bezpośrednio.')
+    );
+  }
+  if (listing.status === 'cancelled') return res.redirect(`/klient/zlecenia/${listing.id}`);
+
+  const why = (req.body.reason || '').trim().slice(0, 500) || null;
+  db.prepare("UPDATE listings SET status='cancelled', material_status='none' WHERE id = ?").run(listing.id);
+
+  // Kazdy, kto sie napracowal nad wycena, dowiaduje sie od razu.
+  const waiting = db
+    .prepare("SELECT DISTINCT offerer_id FROM offers WHERE listing_id = ? AND status = 'pending'")
+    .all(listing.id);
+  for (const w of waiting) {
+    notify.notify(
+      w.offerer_id, 'listing_cancelled', 'Klient wycofał zlecenie',
+      `${listing.title}${why ? ` — ${why}` : ''}`, '/'
+    );
+  }
+
+  res.redirect(
+    `/klient/zlecenia/${listing.id}?ok=` +
+      encodeURIComponent(
+        waiting.length
+          ? `Zlecenie wycofane. Powiadomiliśmy ${waiting.length === 1 ? 'wykonawcę, który czekał' : 'wykonawców, którzy czekali'} na decyzję.`
+          : 'Zlecenie wycofane. Nikt już go nie zobaczy na tablicy.'
+      )
+  );
+});
+
+router.post('/zlecenia/:id/przywroc', (req, res) => {
+  const listing = ownListingOr403(req, res);
+  if (!listing) return;
+  if (listing.status !== 'cancelled') return res.redirect(`/klient/zlecenia/${listing.id}`);
+
+  // Zlecenie, ktore nigdy nie bylo opublikowane, wraca jako szkic.
+  const back = listing.published_at ? 'open' : 'draft';
+  db.prepare(
+    `UPDATE listings SET status = ?, material_status = CASE WHEN wants_materials=1 AND ? = 'open' THEN 'open' ELSE 'none' END
+      WHERE id = ?`
+  ).run(back, back, listing.id);
+
+  res.redirect(
+    `/klient/zlecenia/${listing.id}?ok=` +
+      encodeURIComponent(back === 'open' ? 'Zlecenie znowu jest widoczne dla wykonawców.' : 'Zlecenie wróciło do szkiców.')
+  );
+});
+
 // Zapytanie materiałowe może wystartować niezależnie od zlecenia prac (pkt 4)
 router.post('/zlecenia/:id/materialy', (req, res) => {
   const listing = ownListingOr403(req, res);
