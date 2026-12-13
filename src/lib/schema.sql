@@ -45,7 +45,9 @@ CREATE TABLE IF NOT EXISTS categories (
   name      TEXT NOT NULL,
   slug      TEXT NOT NULL UNIQUE,
   sort      INTEGER NOT NULL DEFAULT 0,
-  is_active INTEGER NOT NULL DEFAULT 1
+  is_active INTEGER NOT NULL DEFAULT 1,
+  -- Slowa, ktorych klient szuka, a ktore nie sa w nazwie: prad, hydraulik, kafelki
+  keywords  TEXT
 );
 
 -- Specjalizacje wykonawcy / kategorie materialow hurtowni

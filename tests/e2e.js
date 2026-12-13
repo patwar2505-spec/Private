@@ -457,6 +457,52 @@ async function login(email, password = 'demo1234') {
   check('Cena łączna hurtowni trafia do oferty bez pozycji',
     /10\s*150/.test(bareMaterialView.text), 'brak 9 800 + 350 zł');
 
+  // --- Katalog obejmuje całą budowlankę, z instalacjami na czele ---
+  const catalog = await klient.req('/klient/nowe');
+  const departments = [
+    'Budowa od podstaw', 'Dachy', 'Elewacje i ocieplenia', 'Stolarka i ślusarka',
+    'Remonty i wykończenia', 'Instalacje elektryczne', 'Instalacje wodne i grzewcze',
+    'Wentylacja i klimatyzacja', 'Energia odnawialna', 'Teletechnika i zabezpieczenia',
+    'Prace wokół domu', 'Drobne prace i usługi', 'Dokumentacja i nadzór',
+  ];
+  const missingDept = departments.filter((d) => !catalog.text.includes(d));
+  check('Katalog pokrywa całą budowlankę — 13 działów', !missingDept.length, missingDept.join(', '));
+
+  const trades = ['Fotowoltaika', 'Pompy ciepła', 'Klimatyzacja', 'Rekuperacja', 'Ogrzewanie podłogowe',
+    'Instalacja gazowa', 'Przyłącze energetyczne', 'Szamba i oczyszczalnie', 'Monitoring i kamery',
+    'Studnie i pompy głębinowe', 'Ładowarki do aut elektrycznych', 'Inteligentny dom'];
+  const missingTrade = trades.filter((t) => !catalog.text.includes(t));
+  check('Instalacje mają własne kategorie, nie jeden worek', !missingTrade.length, missingTrade.join(', '));
+
+  check('Katalog ma wyszukiwarkę kategorii',
+    /data-cat-search/.test(catalog.text) && /\/static\/js\/catalog-filter\.js/.test(catalog.text));
+  const filterJs = await klient.req('/static/js/catalog-filter.js');
+  check('Skrypt wyszukiwarki faktycznie się ładuje', filterJs.status === 200, `status ${filterJs.status}`);
+  check('Katalog podpowiada najczęstsze prace na skróty', /Najczęściej wybierane/.test(catalog.text));
+  // Klient szuka słowami z życia, nie nazwami z katalogu.
+  const synonyms = ['hydraulik', 'kafelki', 'czyste powietrze', 'złota rączka', 'przecieka', 'wallbox'];
+  const missingSyn = synonyms.filter((w) => !catalog.text.toLowerCase().includes(w));
+  check('Kategorie mają słowa, którymi klient naprawdę szuka', !missingSyn.length, missingSyn.join(', '));
+
+  // Nowe kategorie nie są puste: mają własne pytania i podpowiedzi.
+  const pvId = (catalog.text.match(/kategoria=(\d+)">Fotowoltaika/) || [])[1];
+  const pvForm = await klient.req('/klient/nowe?kategoria=' + pvId);
+  check('Fotowoltaika pyta o zużycie prądu i moc',
+    /Roczne zużycie prądu/.test(pvForm.text) && /Planowana moc instalacji/.test(pvForm.text));
+  check('Fotowoltaika ma własne podpowiedzi o falowniku i kWp',
+    /falownik/i.test(pvForm.text) && /kWp/.test(pvForm.text));
+
+  const hpId = (catalog.text.match(/kategoria=(\d+)">Pompy ciepła/) || [])[1];
+  const hpForm = await klient.req('/klient/nowe?kategoria=' + hpId);
+  check('Pompa ciepła pyta o obecne źródło ciepła i rodzaj grzejników',
+    /Co jest teraz/.test(hpForm.text) && /Rodzaj grzejników/.test(hpForm.text));
+
+  // Podkategoria bez własnych podpowiedzi dziedziczy je po dziale instalacyjnym.
+  const ladId = (catalog.text.match(/kategoria=(\d+)">Ładowarki do aut/) || [])[1];
+  const ladForm = await klient.req('/klient/nowe?kategoria=' + ladId);
+  check('Nowa podkategoria dziedziczy podpowiedzi po swoim dziale',
+    /Zmierz i podaj/.test(ladForm.text) && /protok/i.test(ladForm.text), `status ${ladForm.status}`);
+
   // --- Szablony wycen: zapisana rozpiska jako podpowiedź przy kolejnej wycenie ---
   const myOffers = await wykonawca.req('/wykonawca/oferty');
   const offerIds = [...new Set([...myOffers.text.matchAll(/\/wykonawca\/oferty\/(\d+)/g)].map((m) => m[1]))];

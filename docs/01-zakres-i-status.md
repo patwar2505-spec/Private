@@ -29,7 +29,13 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 - **[G]** Uprawnienia sprawdzane na serwerze przy każdej operacji, także przy bezpośrednim otwarciu linku lub pliku — pokryte testami.
 
 ## 3. Kategorie prac
-- **[G]** Pełne drzewo ze specyfikacji: budowa od podstaw, dachy, elewacje i ocieplenia, remonty i wykończenia, instalacje i przyłącza, prace wokół domu, drobne prace (7 kategorii, 45 podkategorii).
+- **[G]** Katalog obejmuje całą budowlankę: **13 działów i 130 podkategorii**. Poza tym, czego wymagała
+  specyfikacja, doszły: stolarka i ślusarka, wentylacja i klimatyzacja, energia odnawialna,
+  teletechnika i zabezpieczenia oraz dokumentacja i nadzór.
+- **[G]** Instalacje mają osobne działy zamiast jednego worka — elektryczne (10 kategorii), wodne
+  i grzewcze (16), wentylacja i klimatyzacja (6), energia odnawialna (5), teletechnika (7). Hydraulik,
+  elektryk i firma od fotowoltaiki to trzy różne zawody i klient szuka ich osobno.
+- **[G]** Katalog materiałowy dla hurtowni rozbity analogicznie: 9 działów, 41 podkategorii.
 - **[G]** Administrator dodaje kategorie i podkategorie oraz je włącza i wyłącza.
 - **[G]** Osobne drzewo kategorii materiałowych dla hurtowni.
 - **[G]** Oznaczenie „Firma” / „Osoba prywatna” widoczne w katalogu, na profilu i przy ofercie.
@@ -37,7 +43,13 @@ kalkulatory i miernik kompletności **doradzają, ale nigdy nie przerywają zapi
 
 ## 4. Dodawanie ogłoszenia
 - **[G]** Wybór kategorii, miejscowość, opis, zdjęcia, preferowany termin.
-- **[G]** Formularz dopasowany do kategorii: ogrodzenia pytają o metry bieżące, kostka o m², elektryka pozwala dołączyć rzut, ocieplenie o powierzchnię ścian i otworów. 93 pola w zasiewie.
+- **[G]** Formularz dopasowany do kategorii: ogrodzenia pytają o metry bieżące, kostka o m², elektryka
+  pozwala dołączyć rzut, fotowoltaika o roczne zużycie prądu z rachunku, pompa ciepła o obecne źródło
+  ciepła i rodzaj grzejników, klimatyzacja o odległość jednostki zewnętrznej. **364 pola w zasiewie,
+  każda ze 130 podkategorii ma własny zestaw pytań.**
+- **[G]** Wybór kategorii działa przy stu kategoriach: wyszukiwarka po nazwie i po słowach, którymi
+  klient naprawdę szuka („prąd”, „hydraulik”, „kafelki”, „czyste powietrze”, „ikea”), skróty do
+  najczęstszych prac oraz działy zwijane do nagłówków z licznikiem.
 - **[G]** Zapis szkicu i publikacja osobno.
 - **[G]** Opcja „Nie znam wymiarów — potrzebuję pomiaru”.
 - **[G]** Dokładny adres trzymany osobno i niewidoczny na listach — odsłania się oferentowi po akceptacji.
@@ -109,7 +121,7 @@ Rzeczy, o które nie prosiłeś wprost, ale które wychodzą z problemu opisaneg
 („klient nie wie, co podać"):
 
 - **[G]** Podpowiedzi zależne od kategorii: co zmierzyć, jakie zdjęcia zrobić, o co zapytają wykonawcy,
-  na co uważać przy ofertach. 266 wpisów w bazie, edytowalne z panelu administratora, z dziedziczeniem
+  na co uważać przy ofertach. 483 wpisy w bazie, edytowalne z panelu administratora, z dziedziczeniem
   po kategorii nadrzędnej.
 - **[G]** Wzór opisu dla kategorii, wstawiany do formularza jednym kliknięciem.
 - **[G]** Miernik kompletności ogłoszenia z informacją, czego brakuje.

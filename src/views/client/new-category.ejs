@@ -1,25 +1,58 @@
 <%- include('../partials/header') %>
 <div class="wrap stack">
-  <h1>Dodaj zlecenie</h1>
-  <p class="muted">Wybierz zakres prac. Formularz dopasuje pytania do kategorii — przy ogrodzeniu zapyta o metry bieżące, przy kostce o m², przy elektryce pozwoli dołączyć rzut.</p>
-
-  <div class="grid grid-2">
-    <% cats.forEach((c) => { %>
-      <div class="card">
-        <h3><%= c.name %></h3>
-        <div class="stack" style="margin-top:.5rem">
-          <% c.children.forEach((ch) => { %>
-            <a class="btn btn-sm btn-block" style="justify-content:flex-start" href="/klient/nowe?kategoria=<%= ch.id %>"><%= ch.name %> →</a>
-          <% }) %>
-          <a class="btn btn-sm btn-block btn-primary" href="/klient/nowe?kategoria=<%= c.id %>">Całość: <%= c.name %> →</a>
-        </div>
-      </div>
-    <% }) %>
+  <div>
+    <h1 style="margin-bottom:.25rem">Co trzeba zrobić?</h1>
+    <p class="muted" style="margin:0">
+      Cała budowlanka w jednym miejscu — od wykopu i fundamentów, przez dach, elewację i wykończenia,
+      po instalacje: prąd, wodę, ogrzewanie, gaz, wentylację, klimatyzację, fotowoltaikę i teletechnikę.
+      Formularz dopasuje pytania do wybranej kategorii.
+    </p>
   </div>
 
+  <form class="searchbar" onsubmit="return false">
+    <input type="search" data-cat-search placeholder="Wpisz, czego potrzebujesz: pompa ciepła, okna, łazienka, prąd…" aria-label="Szukaj kategorii">
+    <span class="btn" data-cat-count hidden style="pointer-events:none"></span>
+  </form>
+
+  <% if (popular.length) { %>
+    <div class="card card-tight" data-cat-group="najczęściej wybierane">
+      <strong class="small">Najczęściej wybierane</strong>
+      <div class="chip-grid" style="margin-top:.5rem">
+        <% popular.forEach((c) => { %>
+          <a class="chip chip-accent" data-cat-name="<%= c.name %> <%= c.parent_name %> <%= c.keywords || '' %>" href="/klient/nowe?kategoria=<%= c.id %>"><%= c.name %></a>
+        <% }) %>
+      </div>
+    </div>
+  <% } %>
+
+  <div class="card empty" data-cat-empty hidden>
+    <span class="empty-icon">🔎</span>
+    Nic takiego nie mamy w katalogu — ale zlecenie i tak wystawisz.
+    <div class="small muted" style="margin-top:.5rem">
+      Wybierz dział, który jest najbliżej, i opisz pracę własnymi słowami. Wykonawcy i tak przeczytają opis.
+    </div>
+  </div>
+
+  <% cats.forEach((c, i) => { %>
+    <details class="dept" data-cat-group="<%= c.name %> <%= c.keywords || '' %>" <%= i < 2 ? 'open data-open-default' : '' %>>
+      <summary>
+        <span class="dept-name"><%= c.name %></span>
+        <span class="badge"><%= c.children.length %></span>
+      </summary>
+      <div class="chip-grid">
+        <% c.children.forEach((ch) => { %>
+          <a class="chip" data-cat-name="<%= ch.name %> <%= ch.keywords || '' %>" href="/klient/nowe?kategoria=<%= ch.id %>"><%= ch.name %></a>
+        <% }) %>
+        <a class="chip chip-ghost" data-cat-name="<%= c.name %> całość cały zakres <%= c.keywords || '' %>" href="/klient/nowe?kategoria=<%= c.id %>">Cały dział: <%= c.name %></a>
+      </div>
+    </details>
+  <% }) %>
+
   <div class="alert alert-info small">
-    Zlecenie może dotyczyć pojedynczej usługi, etapu budowy albo całej inwestycji.
+    Nie wiesz, gdzie to pasuje? Wybierz najbliższy dział — kategoria służy wykonawcom do filtrowania,
+    a liczy się przede wszystkim Twój opis. Zlecenie może dotyczyć jednej usługi, etapu budowy albo całej inwestycji.
     Przy drobnych pracach oferty mogą składać także osoby prywatne — zobaczysz oznaczenie „Firma” lub „Osoba prywatna”.
   </div>
 </div>
+<script src="/static/js/catalog-filter.js" defer></script>
 <%- include('../partials/footer') %>

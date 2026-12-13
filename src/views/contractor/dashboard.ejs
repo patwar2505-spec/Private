@@ -51,10 +51,12 @@
           <select id="kategoria" name="kategoria">
             <option value="">— wszystkie —</option>
             <% cats.forEach((p) => { %>
-              <option value="<%= p.id %>" <%= String(filters.kategoria) === String(p.id) ? 'selected' : '' %>><%= p.name %></option>
-              <% p.children.forEach((ch) => { %>
-                <option value="<%= ch.id %>" <%= String(filters.kategoria) === String(ch.id) ? 'selected' : '' %>>&nbsp;&nbsp;— <%= ch.name %></option>
-              <% }) %>
+              <optgroup label="<%= p.name %>">
+                <option value="<%= p.id %>" <%= String(filters.kategoria) === String(p.id) ? 'selected' : '' %>>Cały dział: <%= p.name %></option>
+                <% p.children.forEach((ch) => { %>
+                  <option value="<%= ch.id %>" <%= String(filters.kategoria) === String(ch.id) ? 'selected' : '' %>><%= ch.name %></option>
+                <% }) %>
+              </optgroup>
             <% }) %>
           </select>
         </div>

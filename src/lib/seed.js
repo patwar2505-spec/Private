@@ -37,145 +37,9 @@ const CITIES = [
 ];
 
 // ---------- Kategorie prac (pkt 3) ----------
-const WORK_TREE = [
-  ['Budowa od podstaw', 'budowa-od-podstaw', [
-    ['Roboty ziemne', 'roboty-ziemne'],
-    ['Fundamenty', 'fundamenty'],
-    ['Murowanie', 'murowanie'],
-    ['Stropy', 'stropy'],
-    ['Stan surowy', 'stan-surowy'],
-  ]],
-  ['Dachy', 'dachy', [
-    ['Więźba dachowa', 'wiezba-dachowa'],
-    ['Pokrycie dachu', 'pokrycie-dachu'],
-    ['Obróbki blacharskie', 'obrobki-blacharskie'],
-    ['Rynny', 'rynny'],
-    ['Remont dachu', 'remont-dachu'],
-  ]],
-  ['Elewacje i ocieplenia', 'elewacje-i-ocieplenia', [
-    ['Izolacja i ocieplenie', 'izolacja-ocieplenie'],
-    ['Tynkowanie elewacji', 'tynkowanie-elewacji'],
-    ['Malowanie elewacji', 'malowanie-elewacji'],
-    ['Renowacja elewacji', 'renowacja-elewacji'],
-  ]],
-  ['Remonty i wykończenia', 'remonty-i-wykonczenia', [
-    ['Gładzie', 'gladzie'],
-    ['Malowanie wnętrz', 'malowanie-wnetrz'],
-    ['Płytki', 'plytki'],
-    ['Podłogi', 'podlogi'],
-    ['Zabudowa g-k', 'zabudowa-gk'],
-    ['Łazienki', 'lazienki'],
-    ['Wykończenie pod klucz', 'wykonczenie-pod-klucz'],
-  ]],
-  ['Instalacje i przyłącza', 'instalacje-i-przylacza', [
-    ['Wod-kan', 'wod-kan'],
-    ['Elektryka', 'elektryka'],
-    ['Ogrzewanie i CO', 'ogrzewanie-co'],
-    ['Gaz', 'gaz'],
-    ['Wentylacja', 'wentylacja'],
-    ['Rekuperacja', 'rekuperacja'],
-    ['Klimatyzacja', 'klimatyzacja'],
-    ['Instalacje teletechniczne', 'teletechnika'],
-  ]],
-  ['Prace wokół domu', 'prace-wokol-domu', [
-    ['Bruk i kostka', 'bruk-kostka'],
-    ['Podjazdy', 'podjazdy'],
-    ['Tarasy', 'tarasy'],
-    ['Ogrodzenia', 'ogrodzenia'],
-    ['Bramy', 'bramy'],
-  ]],
-  ['Drobne prace', 'drobne-prace', [
-    ['Montaż mebli i półek', 'montaz-mebli'],
-    ['Regulacja drzwi i okien', 'regulacja-drzwi'],
-    ['Drobne naprawy', 'drobne-naprawy'],
-    ['Poprawki malarskie', 'poprawki-malarskie'],
-  ]],
-];
-
-// ---------- Kategorie materiałów (dla hurtowni) ----------
-const MATERIAL_TREE = [
-  ['Materiały murowe i konstrukcyjne', 'mat-murowe', []],
-  ['Pokrycia dachowe', 'mat-dachowe', []],
-  ['Izolacje i chemia budowlana', 'mat-izolacje', []],
-  ['Wykończenie wnętrz', 'mat-wykonczenie', []],
-  ['Instalacje sanitarne i grzewcze', 'mat-sanitarne', []],
-  ['Elektryka i teletechnika', 'mat-elektryka', []],
-  ['Kostka, bruk i ogrodzenia', 'mat-kostka-ogrodzenia', []],
-];
-
-// ---------- Pola formularza zależne od kategorii (pkt 4) ----------
-const FIELDS = {
-  'ogrodzenia': [
-    ['Długość ogrodzenia', 'dlugosc', 'number', 'mb', null, 'Długość w metrach bieżących', 1],
-    ['Wysokość', 'wysokosc', 'number', 'm', null, null, 0],
-    ['Rodzaj ogrodzenia', 'rodzaj', 'select', null, 'Panelowe|Siatka|Murowane|Drewniane|Metalowe kute', null, 0],
-    ['Liczba bram i furtek', 'bramy', 'number', 'szt.', null, null, 0],
-  ],
-  'bruk-kostka': [
-    ['Powierzchnia', 'powierzchnia', 'number', 'm²', null, 'Powierzchnia do ułożenia', 1],
-    ['Rodzaj kostki', 'rodzaj_kostki', 'select', null, 'Betonowa|Granitowa|Klinkierowa|Płyty tarasowe', null, 0],
-    ['Obciążenie', 'obciazenie', 'select', null, 'Ruch pieszy|Samochód osobowy|Samochód ciężarowy', null, 0],
-    ['Czy potrzebne odwodnienie', 'odwodnienie', 'select', null, 'Tak|Nie|Nie wiem', null, 0],
-  ],
-  'izolacja-ocieplenie': [
-    ['Powierzchnia ścian', 'powierzchnia_scian', 'number', 'm²', null, 'Łączna powierzchnia ścian do ocieplenia', 1],
-    ['Powierzchnia otworów', 'powierzchnia_otworow', 'number', 'm²', null, 'Okna i drzwi — zostaną odjęte od powierzchni robót', 0],
-    ['Liczba kondygnacji', 'kondygnacje', 'number', null, null, 'Wpływa na rusztowanie', 0],
-    ['Grubość izolacji', 'grubosc', 'number', 'cm', null, null, 0],
-    ['Rodzaj izolacji', 'rodzaj_izolacji', 'select', null, 'Styropian|Wełna mineralna|Styropian grafitowy|Do ustalenia', null, 0],
-  ],
-  'elektryka': [
-    ['Powierzchnia lokalu', 'powierzchnia', 'number', 'm²', null, null, 0],
-    ['Liczba punktów elektrycznych', 'punkty', 'number', 'szt.', null, 'Gniazdka, włączniki, oświetlenie', 0],
-    ['Rzut z planowanymi punktami', 'rzut', 'file', null, null, 'Możesz dołączyć rzut lub szkic', 0],
-    ['Zakres', 'zakres_prac', 'select', null, 'Nowa instalacja|Wymiana instalacji|Rozbudowa|Naprawa', null, 0],
-  ],
-  'pokrycie-dachu': [
-    ['Powierzchnia połaci', 'powierzchnia_polaci', 'number', 'm²', null, null, 1],
-    ['Kąt nachylenia', 'kat', 'number', '°', null, null, 0],
-    ['Rodzaj pokrycia', 'rodzaj_pokrycia', 'select', null, 'Dachówka ceramiczna|Dachówka betonowa|Blachodachówka|Blacha na rąbek|Papa|Gont', null, 0],
-    ['Liczba okien dachowych', 'okna_dachowe', 'number', 'szt.', null, null, 0],
-  ],
-  'lazienki': [
-    ['Powierzchnia łazienki', 'powierzchnia', 'number', 'm²', null, null, 1],
-    ['Powierzchnia płytek', 'powierzchnia_plytek', 'number', 'm²', null, 'Ściany i podłoga', 0],
-    ['Zakres', 'zakres_prac', 'select', null, 'Remont kompleksowy|Tylko płytki|Tylko instalacje|Wymiana armatury', null, 0],
-    ['Przenoszenie instalacji', 'instalacje', 'select', null, 'Tak|Nie|Nie wiem', null, 0],
-  ],
-  'malowanie-wnetrz': [
-    ['Powierzchnia ścian i sufitów', 'powierzchnia', 'number', 'm²', null, null, 1],
-    ['Liczba pomieszczeń', 'pomieszczenia', 'number', 'szt.', null, null, 0],
-    ['Przygotowanie podłoża', 'przygotowanie', 'select', null, 'Gotowe do malowania|Gładzie|Gruntowanie|Usuwanie starej farby', null, 0],
-  ],
-  'podlogi': [
-    ['Powierzchnia', 'powierzchnia', 'number', 'm²', null, null, 1],
-    ['Rodzaj podłogi', 'rodzaj', 'select', null, 'Panele|Deska warstwowa|Winyl|Płytki|Wylewka', null, 0],
-    ['Czy potrzebne wyrównanie', 'wyrownanie', 'select', null, 'Tak|Nie|Nie wiem', null, 0],
-  ],
-  'montaz-mebli': [
-    ['Co trzeba zmontować', 'co_montaz', 'textarea', null, null, 'Np. szafa 2 m, 3 półki, komoda', 1],
-    ['Liczba elementów', 'liczba', 'number', 'szt.', null, null, 0],
-  ],
-  'drobne-naprawy': [
-    ['Opis usterki', 'opis_usterki', 'textarea', null, null, 'Co dokładnie jest do naprawienia', 1],
-    ['Pilność', 'pilnosc', 'select', null, 'W tym tygodniu|W tym miesiącu|Termin dowolny', null, 0],
-  ],
-  'fundamenty': [
-    ['Powierzchnia zabudowy', 'powierzchnia_zabudowy', 'number', 'm²', null, null, 1],
-    ['Rodzaj fundamentu', 'rodzaj', 'select', null, 'Ławy fundamentowe|Płyta fundamentowa|Do ustalenia', null, 0],
-    ['Czy jest projekt', 'projekt', 'select', null, 'Tak|Nie|W przygotowaniu', null, 0],
-  ],
-  'murowanie': [
-    ['Powierzchnia ścian', 'powierzchnia_scian', 'number', 'm²', null, null, 1],
-    ['Materiał', 'material', 'select', null, 'Pustak ceramiczny|Beton komórkowy|Silikat|Keramzyt|Do ustalenia', null, 0],
-    ['Liczba kondygnacji', 'kondygnacje', 'number', null, null, null, 0],
-  ],
-};
-
-const DEFAULT_FIELDS = [
-  ['Szacowany zakres', 'zakres_ogolny', 'textarea', null, null, 'Opisz zakres, jeśli znasz wymiary — podaj je tutaj', 0],
-  ['Powierzchnia lub ilość', 'ilosc_ogolna', 'number', null, null, 'Jeśli znasz — np. m², mb, szt.', 0],
-];
+// Pełne drzewo branży (13 działów prac, 130 podkategorii) oraz pola formularza
+// trzymamy w osobnym pliku, żeby dało się je czytać i rozbudowywać bez grzebania w zasiewie.
+const { WORK_TREE, MATERIAL_TREE, DEFAULT_FIELDS, KEYWORDS } = require('./catalog');
 
 function seed() {
   const insertCity = db.prepare('INSERT INTO cities (name, voivodeship, lat, lon) VALUES (?, ?, ?, ?)');
@@ -196,8 +60,23 @@ function seed() {
       (children || []).forEach(([cn, cs], j) => insCat.run(parent.id, kind, cn, cs, j));
     });
   }
+
+  // Pola formularza bierzemy z drzewa: kazda podkategoria moze miec wlasny zestaw,
+  // a bez niego dostaje dwa pola ogolne. Zadne pole nie blokuje wystawienia zlecenia.
+  const FIELDS = {};
+  WORK_TREE.forEach(([, , children]) => {
+    (children || []).forEach(([, slug, spec]) => {
+      if (spec && spec.length) FIELDS[slug] = spec;
+    });
+  });
   seedTree(WORK_TREE, 'work');
   seedTree(MATERIAL_TREE, 'material');
+
+  // Slowa, ktorymi klient szuka naprawde ("prad", "hydraulik", "kafelki").
+  const setKw = db.prepare('UPDATE categories SET keywords = ? WHERE slug = ? AND (keywords IS NULL OR keywords = ?)');
+  db.transaction(() => {
+    for (const [slug, words] of Object.entries(KEYWORDS)) setKw.run(words, slug, '');
+  })();
 
   // Pola formularza
   const insField = db.prepare(

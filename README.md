@@ -76,6 +76,35 @@ docs/                    dokumentacja, zrzuty ekranu, wycena
 tests/e2e.js             testy warunków odbioru
 ```
 
+## Zakres: cała budowlanka w jednym katalogu
+
+**13 działów, 130 rodzajów prac** — od wykopu i fundamentów, przez stan surowy, dach, elewację,
+stolarkę i wykończenia, po zagospodarowanie terenu, drobne usługi i dokumentację.
+
+Instalacje dostały osobne działy, bo hydraulik, elektryk i firma od fotowoltaiki to trzy różne zawody:
+
+| Dział | Przykładowe kategorie |
+|---|---|
+| Instalacje elektryczne (10) | nowa instalacja, wymiana, rozdzielnice, oświetlenie, pomiary i protokoły, przyłącze energetyczne, ładowarki EV, awarie |
+| Instalacje wodne i grzewcze (16) | wod-kan, biały montaż, CO i grzejniki, podłogówka, kotły gazowe, pompy ciepła, pellet, kominki, gaz, przyłącza, szamba i oczyszczalnie, studnie, drenaż, awarie, udrażnianie |
+| Wentylacja i klimatyzacja (6) | wentylacja mechaniczna, rekuperacja, klimatyzacja, serwis klimy, wentylacja kuchni i garaży, czyszczenie kanałów |
+| Energia odnawialna (5) | fotowoltaika, magazyny energii, kolektory, audyt i termowizja, termomodernizacja |
+| Teletechnika i zabezpieczenia (7) | sieć LAN, alarmy, monitoring, domofony, smart home, anteny, systemy ppoż. |
+
+Każda ze 130 podkategorii ma **własne pytania w formularzu** (364 pola) i **własne podpowiedzi**
+(483 wpisy, z dziedziczeniem po dziale). Fotowoltaika pyta o roczne zużycie prądu z rachunku,
+pompa ciepła o obecne źródło ciepła i rodzaj grzejników, klimatyzacja o odległość jednostki zewnętrznej.
+
+**Żeby sto kategorii pozostało czytelne:**
+
+- działy zwinięte do nagłówków z licznikiem — widać całość na jednym ekranie;
+- wyszukiwarka działająca też na słowach, którymi klient naprawdę szuka: „prąd” znajduje elektrykę
+  i fotowoltaikę, „hydraulik” instalacje wodne, „kafelki” płytki, „czyste powietrze” pompy ciepła
+  i termomodernizację, „ikea” montaż mebli, „przecieka” remont dachu;
+- wyszukiwarka ignoruje polskie znaki, więc „pompa ciepla” działa tak samo jak „pompa ciepła”;
+- rząd skrótów do najczęściej wybieranych prac;
+- ta sama wyszukiwarka przy wyborze specjalizacji wykonawcy i kategorii hurtowni.
+
 ## Zasada nadrzędna: podpowiedź nigdy nie blokuje
 
 Platforma działa jak giełda ogłoszeń — ma być szybka i nie ma prawa stanąć okoniem, gdy ktoś

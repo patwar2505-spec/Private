@@ -231,9 +231,45 @@ function nextOfferNumber(kind) {
   return `${prefix}/${year}/${String(c + 1).padStart(4, '0')}`;
 }
 
+
+/**
+ * Kategorie na skróty: najpierw te, w których realnie pojawiają się zlecenia,
+ * uzupełnione stałą listą najczęstszych prac. Przy stu kategoriach to ten
+ * jeden rząd skrótów decyduje, czy klient w ogóle zacznie.
+ */
+const POPULAR_FALLBACK = [
+  'lazienki', 'malowanie-wnetrz', 'izolacja-ocieplenie', 'fotowoltaika',
+  'elektryka', 'pompy-ciepla', 'okna-montaz', 'bruk-kostka',
+  'pokrycie-dachu', 'klimatyzacja', 'wykonczenie-pod-klucz', 'montaz-mebli',
+];
+
+function popularCategories(limit = 10) {
+  const used = db
+    .prepare(
+      `SELECT c.id, c.name, c.parent_id, c.keywords, COUNT(l.id) n
+         FROM categories c JOIN listings l ON l.category_id = c.id
+        WHERE c.kind = 'work' AND c.is_active = 1 AND c.parent_id IS NOT NULL
+        GROUP BY c.id ORDER BY n DESC LIMIT ?`
+    )
+    .all(limit);
+
+  const out = [...used];
+  const seen = new Set(out.map((c) => c.id));
+  for (const slug of POPULAR_FALLBACK) {
+    if (out.length >= limit) break;
+    const c = db.prepare("SELECT id, name, parent_id, keywords FROM categories WHERE slug = ? AND is_active = 1").get(slug);
+    if (c && !seen.has(c.id)) { out.push(c); seen.add(c.id); }
+  }
+
+  return out.map((c) => {
+    const parent = c.parent_id ? db.prepare('SELECT name FROM categories WHERE id = ?').get(c.parent_id) : null;
+    return { id: c.id, name: c.name, keywords: c.keywords || '', parent_name: parent ? parent.name : '' };
+  });
+}
+
 module.exports = {
   categoryTree, categoryPath, fieldsFor, answersFor, photosFor,
   getListing, listingWithDetails, tipsFor, offersForListing, offerVariants, offerItems,
   ratingFor, reviewsFor, profileOf, profileCategoryIds,
-  listingsForProvider, matchedCount, nextOfferNumber,
+  listingsForProvider, matchedCount, nextOfferNumber, popularCategories,
 };

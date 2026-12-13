@@ -61,21 +61,42 @@
 
       <div class="field" style="margin-top:1rem">
         <label>Specjalizacje</label>
+        <div class="field-hint" style="margin-bottom:.6rem">
+          Zaznacz to, co faktycznie robisz — od tego zależy zakładka „Dopasowane do mnie”
+          i powiadomienia. Wszystkie zlecenia i tak zobaczysz w zakładce „Wszystkie”.
+        </div>
+
+        <div class="searchbar" style="margin-bottom:.75rem">
+          <input type="search" data-cat-search placeholder="Szukaj specjalizacji: pompa, dach, prąd, płytki…" aria-label="Szukaj specjalizacji">
+          <span class="btn" data-cat-count hidden style="pointer-events:none"></span>
+        </div>
+        <div class="card empty" data-cat-empty hidden style="padding:1rem">
+          <span class="empty-icon">🔎</span> Nic takiego nie ma na liście.
+        </div>
+
         <% cats.forEach((p) => { %>
-          <div style="margin-bottom:.5rem">
-            <div class="check">
-              <input type="checkbox" id="c<%= p.id %>" name="categories" value="<%= p.id %>" <%= myCats.includes(p.id) ? 'checked' : '' %>>
-              <label for="c<%= p.id %>"><strong><%= p.name %></strong></label>
-            </div>
-            <div style="padding-left:1.5rem">
+          <%
+            const mine = p.children.filter((ch) => myCats.includes(ch.id)).length + (myCats.includes(p.id) ? 1 : 0);
+          %>
+          <details class="dept" data-cat-group="<%= p.name %> <%= p.keywords || '' %>" <%= mine ? 'open' : '' %> <%= mine ? 'data-open-default' : '' %>>
+            <summary>
+              <span class="dept-name"><%= p.name %></span>
+              <% if (mine) { %><span class="badge badge-ok"><%= mine %> zaznaczone</span><% } %>
+              <span class="badge"><%= p.children.length %></span>
+            </summary>
+            <div class="chip-grid">
+              <label class="chip chip-check chip-ghost" data-cat-name="<%= p.name %> cały dział wszystko">
+                <input type="checkbox" name="categories" value="<%= p.id %>" <%= myCats.includes(p.id) ? 'checked' : '' %>>
+                Cały dział
+              </label>
               <% p.children.forEach((ch) => { %>
-                <div class="check">
-                  <input type="checkbox" id="c<%= ch.id %>" name="categories" value="<%= ch.id %>" <%= myCats.includes(ch.id) ? 'checked' : '' %>>
-                  <label for="c<%= ch.id %>" class="small"><%= ch.name %></label>
-                </div>
+                <label class="chip chip-check" data-cat-name="<%= ch.name %> <%= ch.keywords || '' %>">
+                  <input type="checkbox" name="categories" value="<%= ch.id %>" <%= myCats.includes(ch.id) ? 'checked' : '' %>>
+                  <%= ch.name %>
+                </label>
               <% }) %>
             </div>
-          </div>
+          </details>
         <% }) %>
       </div>
 
@@ -125,4 +146,5 @@
     </div>
   </div>
 </div>
+<script src="/static/js/catalog-filter.js" defer></script>
 <%- include('../partials/footer') %>

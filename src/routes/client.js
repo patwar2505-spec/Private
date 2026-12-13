@@ -79,7 +79,11 @@ router.get('/', (req, res) => {
 router.get('/nowe', (req, res) => {
   const catId = req.query.kategoria;
   if (!catId) {
-    return res.render('client/new-category', { title: 'Dodaj zlecenie', cats: repo.categoryTree('work') });
+    return res.render('client/new-category', {
+      title: 'Dodaj zlecenie',
+      cats: repo.categoryTree('work'),
+      popular: repo.popularCategories(10),
+    });
   }
   const category = db.prepare('SELECT * FROM categories WHERE id = ? AND is_active = 1').get(catId);
   if (!category) return res.redirect('/klient/nowe');

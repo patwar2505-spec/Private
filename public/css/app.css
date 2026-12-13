@@ -190,6 +190,36 @@ table.data td.num, table.data th.num { text-align: right; font-variant-numeric: 
 /* Podpowiedz po fakcie - nigdy nie jest bledem, tylko sugestia. */
 .alert-tip    { background: #fbfcfd; border-color: var(--line); color: var(--ink-2); }
 
+/* Wlasne display: inline-block/flex bije domyslne [hidden] z przegladarki,
+   wiec filtr kategorii nie chowalby chipow. Tu to prostujemy raz dla calej strony. */
+[hidden] { display: none !important; }
+
+/* ---------- Katalog kategorii: dzialy i chipy ---------- */
+.dept { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; overflow: hidden; }
+.dept + .dept { margin-top: -.25rem; }
+.dept > summary {
+  list-style: none; cursor: pointer; padding: .85rem 1rem; display: flex; align-items: center;
+  gap: .6rem; font-weight: 650; background: #fbfcfd; border-bottom: 1px solid transparent;
+}
+.dept > summary::-webkit-details-marker { display: none; }
+.dept > summary::before { content: "▸"; color: var(--ink-3); font-size: .9em; transition: transform .15s; }
+.dept[open] > summary::before { transform: rotate(90deg); }
+.dept[open] > summary { border-bottom-color: var(--line); }
+.dept > summary:hover { background: var(--brand-soft); }
+.dept-name { flex: 1; }
+
+.chip-grid { display: flex; flex-wrap: wrap; gap: .4rem; padding: .85rem 1rem; }
+.chip {
+  display: inline-block; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 999px;
+  background: #fff; color: var(--ink); font-size: .88rem; text-decoration: none; line-height: 1.3;
+}
+.chip:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); text-decoration: none; }
+.chip-accent { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+.chip-ghost { border-style: dashed; color: var(--ink-2); }
+.chip-check { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; }
+.chip-check input { width: auto; margin: 0; }
+.chip-check:has(input:checked) { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); font-weight: 600; }
+
 /* ---------- Wyszukiwarka tablicy zlecen ---------- */
 .searchbar { display: flex; gap: .5rem; margin-bottom: 1rem; }
 .searchbar input[type="search"] { flex: 1; min-width: 0; margin: 0; }
