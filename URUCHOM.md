@@ -3,6 +3,22 @@
 Platforma to zwykła aplikacja Node.js z bazą w jednym pliku. Nie potrzebuje
 serwera, konta w chmurze ani niczego płatnego. Wszystko dzieje się u Ciebie.
 
+## Najszybsza droga: dwuklik
+
+W folderze są gotowe skrypty, które robią wszystko same — sprawdzają Node.js,
+dociągają biblioteki, przygotowują bazę, startują serwer i otwierają
+przeglądarkę:
+
+- **Windows** — kliknij dwa razy **`start-windows.bat`**
+- **Mac** — kliknij dwa razy **`start-mac.command`**
+  (gdyby nie chciał się otworzyć: kliknij prawym → Otwórz → Otwórz. Za
+  pierwszym razem Mac pyta, bo plik pochodzi z internetu.)
+
+Jeśli to zadziała, resztę tej instrukcji możesz pominąć — wróć do niej tylko,
+gdy coś pójdzie nie tak. Poniżej to samo ręcznie, krok po kroku.
+
+---
+
 ## 1. Zainstaluj Node.js (raz, pięć minut)
 
 Wejdź na **https://nodejs.org** i pobierz wersję **LTS**. Zainstaluj klikając
@@ -91,16 +107,21 @@ tylko wtedy, gdy chcesz czystego startu.
 
 ### W domu, po Wi-Fi — od razu
 
-Komputer i telefon w tej samej sieci. Sprawdź adres komputera:
+Nic nie trzeba sprawdzać: przy starcie serwer **sam wypisuje adres**, pod
+którym otworzysz stronę na telefonie. Wygląda to tak:
 
 ```
-ipconfig        (Windows — szukaj „Adres IPv4”)
-ifconfig | grep "inet "    (Mac)
+Platforma budowlana → http://localhost:3000
+
+Z telefonu w tej samej sieci Wi-Fi wpisz:
+   http://192.168.1.14:3000
 ```
 
-Na telefonie wpisz `http://TEN.ADRES:3000`, np. `http://192.168.1.14:3000`.
-Jeśli nie wchodzi, zapora systemowa blokuje port — przy pierwszym `npm start`
-Windows zapyta, czy wpuścić Node.js: zgódź się na sieć prywatną.
+Wpisz ten adres w przeglądarce telefonu. Warunek: telefon i komputer na tym
+samym Wi-Fi.
+
+Jeśli nie wchodzi, zapora systemowa blokuje port — przy pierwszym uruchomieniu
+Windows zapyta, czy wpuścić Node.js: zgódź się na **sieć prywatną**.
 
 ### Spoza domu
 

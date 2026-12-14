@@ -127,8 +127,33 @@ app.use((err, _req, res, _next) => {
   });
 });
 
+/**
+ * Adresy tego komputera w sieci domowej — pod nimi platforma otwiera się
+ * na telefonie podłączonym do tego samego Wi-Fi. Pomijamy pętlę zwrotną
+ * i adresy IPv6, bo na telefonie i tak wpisuje się te krótkie czwórki.
+ */
+function adresyWSieci() {
+  const os = require('os');
+  const out = [];
+  for (const karty of Object.values(os.networkInterfaces())) {
+    for (const k of karty || []) {
+      if (k.family === 'IPv4' && !k.internal) out.push(k.address);
+    }
+  }
+  return out;
+}
+
 app.listen(PORT, () => {
   console.log(`Platforma budowlana → http://localhost:${PORT}`);
+  const sieciowe = adresyWSieci();
+  if (sieciowe.length) {
+    console.log('');
+    console.log('Z telefonu w tej samej sieci Wi-Fi wpisz:');
+    for (const adres of sieciowe) console.log(`   http://${adres}:${PORT}`);
+    console.log('');
+    console.log('Gdyby nie wchodziło, zapora systemowa blokuje ten port —');
+    console.log('przy pierwszym uruchomieniu zgódź się na dostęp w sieci prywatnej.');
+  }
 });
 
 module.exports = { app, db, SESSION_COOKIE };
