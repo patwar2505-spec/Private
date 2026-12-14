@@ -34,6 +34,41 @@ function destroySession(id) {
   if (id) db.prepare('DELETE FROM sessions WHERE id = ?').run(id);
 }
 
+/** Wszystkie sesje konta — „wyloguj mnie na wszystkich urządzeniach”. */
+function destroyAllSessions(userId) {
+  return db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId).changes;
+}
+
+/** Ile urządzeń ma dziś ważne logowanie do tego konta. */
+function activeSessions(userId) {
+  return db
+    .prepare("SELECT COUNT(*) c FROM sessions WHERE user_id = ? AND expires_at > datetime('now')")
+    .get(userId).c;
+}
+
+/**
+ * Ciasteczko sesyjne. Flagę `Secure` dokładamy tylko po HTTPS, bo inaczej
+ * przeglądarka odrzuciłaby ciasteczko przy pracy na localhost i nie dałoby się
+ * zalogować. `req.secure` jest prawdziwe także za tunelem albo proxy — pod
+ * warunkiem, że serwer ma włączone zaufanie do nagłówków proxy (ZA_PROXY=1).
+ */
+function cookieBits(req) {
+  const parts = ['HttpOnly', 'SameSite=Lax', 'Path=/'];
+  if (req && req.secure) parts.push('Secure');
+  return parts.join('; ');
+}
+
+function setSessionCookie(req, res, session) {
+  res.setHeader(
+    'Set-Cookie',
+    `${SESSION_COOKIE}=${session.id}; ${cookieBits(req)}; Max-Age=${SESSION_DAYS * 24 * 3600}`
+  );
+}
+
+function clearSessionCookie(req, res) {
+  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; ${cookieBits(req)}; Max-Age=0`);
+}
+
 // Wczytanie uzytkownika z sesji - podstawa kontroli uprawnien po stronie serwera (pkt 2)
 function loadUser(req, res, next) {
   req.user = null;
@@ -80,6 +115,10 @@ module.exports = {
   verifyPassword,
   createSession,
   destroySession,
+  destroyAllSessions,
+  activeSessions,
+  setSessionCookie,
+  clearSessionCookie,
   loadUser,
   requireLogin,
   requireRole,

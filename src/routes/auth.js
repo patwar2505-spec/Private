@@ -4,8 +4,8 @@ const db = require('../lib/db');
 const { clip, LIMITS } = require('../lib/text');
 const throttle = require('../lib/throttle');
 const {
-  hashPassword, verifyPassword, createSession, destroySession,
-  SESSION_COOKIE, requireLogin,
+  hashPassword, verifyPassword, createSession, destroySession, destroyAllSessions,
+  activeSessions, setSessionCookie, clearSessionCookie, requireLogin,
 } = require('../lib/auth');
 const { categoryTree } = require('../lib/repo');
 
@@ -16,12 +16,6 @@ const ROLES = {
   contractor: 'Wykonawca — chcę składać wyceny',
   wholesaler: 'Hurtownia — chcę wyceniać materiały',
 };
-
-function setSessionCookie(res, session) {
-  res.cookie
-    ? res.cookie(SESSION_COOKIE, session.id, { httpOnly: true, sameSite: 'lax', path: '/' })
-    : res.setHeader('Set-Cookie', `${SESSION_COOKIE}=${session.id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${14 * 24 * 3600}`);
-}
 
 // ---------- Rejestracja wg roli (pkt 11) ----------
 router.get('/rejestracja', (req, res) => {
@@ -91,7 +85,7 @@ router.post('/rejestracja', (req, res) => {
     return userId;
   })();
 
-  setSessionCookie(res, createSession(result));
+  setSessionCookie(req, res, createSession(result));
   const home = { client: '/klient', contractor: '/wykonawca', wholesaler: '/hurtownia' }[role];
   res.redirect(home + '?ok=' + encodeURIComponent('Konto założone. Witamy na platformie.'));
 });
@@ -130,7 +124,7 @@ router.post('/logowanie', (req, res) => {
     });
   }
   throttle.succeed(email, ip);
-  setSessionCookie(res, createSession(user.id));
+  setSessionCookie(req, res, createSession(user.id));
   const home = { client: '/klient', contractor: '/wykonawca', wholesaler: '/hurtownia', admin: '/admin' }[user.role];
   const target = req.body.next && req.body.next.startsWith('/') ? req.body.next : home;
   res.redirect(target);
@@ -138,8 +132,30 @@ router.post('/logowanie', (req, res) => {
 
 router.post('/wyloguj', (req, res) => {
   if (req.user) destroySession(req.user.sid);
-  res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`);
+  clearSessionCookie(req, res);
   res.redirect('/');
+});
+
+// ---------- Bezpieczeństwo konta ----------
+router.get('/konto', requireLogin, (req, res) => {
+  res.render('account', {
+    title: 'Bezpieczeństwo konta',
+    devices: activeSessions(req.user.id),
+    roleLabel: { client: 'Klient', contractor: 'Wykonawca', wholesaler: 'Hurtownia', admin: 'Administrator' }[req.user.role] || req.user.role,
+  });
+});
+
+// Wylogowanie na wszystkich urządzeniach. Przy wchodzeniu na platformę
+// z telefonu, z budowy i z domu łatwo zostawić gdzieś zalogowaną przeglądarkę
+// — jeden przycisk unieważnia wszystkie sesje, także tę bieżącą.
+router.post('/wyloguj-wszedzie', requireLogin, (req, res) => {
+  const ile = destroyAllSessions(req.user.id);
+  clearSessionCookie(req, res);
+  res.redirect('/logowanie?ok=' + encodeURIComponent(
+    ile > 1
+      ? `Wylogowaliśmy Cię na wszystkich urządzeniach (${ile}). Zaloguj się ponownie.`
+      : 'Wylogowaliśmy Cię. Zaloguj się ponownie.'
+  ));
 });
 
 // ---------- Powiadomienia w panelu (pkt 5) ----------

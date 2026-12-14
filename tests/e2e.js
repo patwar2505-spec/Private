@@ -54,6 +54,22 @@ async function login(email, password = 'demo1234') {
   return s;
 }
 
+/**
+ * Zbiera identyfikatory z CAŁEJ listy, przechodząc po stronach.
+ * Od kiedy listy są stronicowane, porównywanie pierwszych stron dwóch różnych
+ * list nic nie mówi — filtr może przesunąć zlecenie na inną stronę.
+ */
+async function wszystkieStrony(sesja, url, wzor) {
+  const ids = new Set();
+  for (let strona = 1; strona <= 50; strona++) {
+    const r = await sesja.req(url + (url.includes('?') ? '&' : '?') + 'strona=' + strona);
+    for (const m of r.text.matchAll(wzor)) ids.add(m[1]);
+    const info = r.text.match(/strona (\d+) z (\d+)/);
+    if (!info || Number(info[1]) >= Number(info[2])) break;
+  }
+  return ids;
+}
+
 (async () => {
   console.log('\n=== SCENARIUSZE ODBIORU (pkt 14) ===\n');
 
@@ -587,15 +603,24 @@ async function login(email, password = 'demo1234') {
     /Czeka na wyceny/.test(panelKl.text) && !/Wyceny prac: 0/.test(panelKl.text));
 
   // --- Filtr „ukryj to, co już wyceniłem” ---
+  const LINK_ZLECENIA = /\/wykonawca\/zlecenia\/(\d+)"/g;
   const wszystkie = await wykonawca.req('/wykonawca?widok=wszystkie');
-  const idsWszystkie = new Set([...wszystkie.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1]));
   const tylkoNowe = await wykonawca.req('/wykonawca?widok=wszystkie&nowe=1');
-  const idsNowe = new Set([...tylkoNowe.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1]));
+  // Porównujemy pełne listy, nie pierwsze strony.
+  const idsWszystkie = await wszystkieStrony(wykonawca, '/wykonawca?widok=wszystkie', LINK_ZLECENIA);
+  const idsNowe = await wszystkieStrony(wykonawca, '/wykonawca?widok=wszystkie&nowe=1', LINK_ZLECENIA);
   check('Filtr „ukryj wycenione” jest na tablicy', /nowe=1/.test(wszystkie.text));
   check('Filtr odsiewa zlecenia z moją wyceną',
     idsNowe.size < idsWszystkie.size && [...idsNowe].every((i) => idsWszystkie.has(i)),
     `wszystkie ${idsWszystkie.size}, po filtrze ${idsNowe.size}`);
-  check('Po filtrze nie zostaje ani jedno „Już wyceniłeś”', !/Już wyceniłeś/.test(tylkoNowe.text));
+  let wycenioneNaStronach = false;
+  for (let strona = 1; strona <= 50; strona++) {
+    const r = await wykonawca.req(`/wykonawca?widok=wszystkie&nowe=1&strona=${strona}`);
+    if (/Już wyceniłeś/.test(r.text)) wycenioneNaStronach = true;
+    const info = r.text.match(/strona (\d+) z (\d+)/);
+    if (!info || Number(info[1]) >= Number(info[2])) break;
+  }
+  check('Po filtrze nie zostaje ani jedno „Już wyceniłeś” — na żadnej stronie', !wycenioneNaStronach);
   check('Filtr nie gubi się przy wyszukiwaniu',
     /name="nowe" value="1"/.test(tylkoNowe.text), 'brak ukrytego pola w wyszukiwarce');
 
@@ -1010,6 +1035,39 @@ async function login(email, password = 'demo1234') {
   check('Formularz zaproszenia ma ograniczoną listę zleceń',
     (katalogDlaKlienta.text.match(/<option value="\d+">#/g) || []).length <= 15 * 80,
     `${(katalogDlaKlienta.text.match(/<option value="\d+">#/g) || []).length} opcji`);
+
+  // --- Bezpieczeństwo konta przy dostępie z wielu urządzeń ---
+  // Platforma ma chodzić też z telefonu spoza domu, więc musi dać się
+  // wylogować wszędzie naraz i nie może rozdawać ciasteczka bez zabezpieczeń.
+  const konto = await klient.req('/konto');
+  check('Strona bezpieczeństwa konta działa', konto.status === 200, `status ${konto.status}`);
+  check('Strona konta pokazuje zalogowane urządzenia', /urządze(nie|nia|ń)|zalogowany tylko tutaj/.test(konto.text), 'brak informacji');
+  const kontoAnonim = await session().req('/konto');
+  check('Niezalogowany nie wejdzie na stronę konta', kontoAnonim.status === 302, `status ${kontoAnonim.status}`);
+
+  // Dwa równoległe logowania na to samo konto — jedno wylogowanie ma zdjąć oba.
+  const telefon = await login('klient@platforma.test');
+  const laptop = await login('klient@platforma.test');
+  check('To samo konto może być zalogowane na dwóch urządzeniach',
+    (await telefon.req('/klient')).status === 200 && (await laptop.req('/klient')).status === 200);
+  const kontoDwa = await telefon.req('/konto');
+  // Uwaga na odmianę: 2 „urządzenia”, ale 7 „urządzeń” — regex musi objąć obie formy.
+  check('Strona konta liczy oba urządzenia', /[2-9]\d* urządze(nia|ń)/.test(kontoDwa.text),
+    `status ${kontoDwa.status}; ` + (kontoDwa.text.match(/zalogowanych <strong>[^<]+|zalogowany tylko tutaj/) || ['nic nie znalazłem'])[0]);
+
+  const wszedzie = await telefon.req('/wyloguj-wszedzie', { method: 'POST', form: {} });
+  check('Wylogowanie wszędzie przechodzi', wszedzie.status === 302, `status ${wszedzie.status}`);
+  check('Urządzenie, z którego kliknięto, jest wylogowane', (await telefon.req('/klient')).status === 302);
+  check('Drugie urządzenie też zostało wylogowane', (await laptop.req('/klient')).status === 302);
+
+  // Ciasteczko sesyjne: po http bez `Secure` (inaczej nie dałoby się pracować
+  // lokalnie), ale zawsze HttpOnly i SameSite.
+  const swieze = session();
+  const logowanie = await swieze.req('/logowanie', { method: 'POST', form: { email: 'klient@platforma.test', password: 'demo1234' } });
+  const ciastko = logowanie.headers.get('set-cookie') || '';
+  check('Ciasteczko sesji jest niedostępne dla skryptów', /HttpOnly/i.test(ciastko), ciastko);
+  check('Ciasteczko sesji nie jedzie z obcych stron', /SameSite=Lax/i.test(ciastko), ciastko);
+  check('Po http nie wymuszamy HTTPS-a na siłę', !logowanie.headers.get('strict-transport-security'), 'HSTS po http');
 
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);

@@ -9,6 +9,23 @@ const plural = require('./lib/plural');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+/**
+ * Praca za tunelem albo proxy (dostęp z telefonu spoza domu).
+ *
+ * Domyślnie NIE ufamy nagłówkom X-Forwarded-*, bo gdyby serwer stał wprost
+ * w sieci, każdy mógłby sobie dopisać „jestem po HTTPS” albo podać cudzy adres
+ * IP i obejść dławik logowania. Zaufanie włącza się świadomie, zmienną
+ * ZA_PROXY — wtedy req.secure i req.ip mówią prawdę o połączeniu z przeglądarką,
+ * a nie o odcinku między proxy a aplikacją.
+ *
+ * ZA_PROXY=1  — jedno proxy przed aplikacją (zwykły przypadek: tunel, nginx)
+ * ZA_PROXY=2  — dwa (np. tunel za nginxem)
+ */
+if (process.env.ZA_PROXY) {
+  const skokow = Number(process.env.ZA_PROXY);
+  app.set('trust proxy', Number.isFinite(skokow) && skokow > 0 ? skokow : 1);
+}
+
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
@@ -16,7 +33,7 @@ app.use(express.json({ limit: '2mb' }));
 // Naglowki bezpieczenstwa. Strona nie laduje niczego z zewnatrz i nie ma
 // skryptow w atrybutach, wiec polityke mozna ustawic ostro: przegladarka
 // wykona wylacznie nasze pliki .js, a strony nie da sie osadzic w ramce.
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   res.setHeader(
     'Content-Security-Policy',
     [
@@ -33,6 +50,11 @@ app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'same-origin');
+  // Po HTTPS każemy przeglądarce trzymać się szyfrowanego połączenia przez rok.
+  // Tylko po HTTPS: wysłanie tego z localhost zablokowałoby pracę na http.
+  if (req.secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   next();
 });
 
@@ -79,6 +101,7 @@ app.use((req, res, next) => {
   res.locals.nPhotos = plural.photos;
   res.locals.nOffers = plural.offers;
   res.locals.nCategories = plural.categories;
+  res.locals.nDevices = (n) => plural.count(n, 'urządzenie', 'urządzenia', 'urządzeń');
   res.locals.nOpinions = plural.opinions;
   res.locals.plural = plural.plural;
   next();

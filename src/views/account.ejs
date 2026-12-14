@@ -1,0 +1,32 @@
+<%- include('partials/header') %>
+<div class="container narrow">
+  <h1>Bezpieczeństwo konta</h1>
+  <%- include('partials/flash') %>
+
+  <div class="card">
+    <h2>To konto</h2>
+    <div class="small"><strong>E-mail:</strong> <%= user.email %></div>
+    <div class="small"><strong>Rola:</strong> <%= roleLabel %></div>
+  </div>
+
+  <div class="card">
+    <h2>Zalogowane urządzenia</h2>
+    <% if (devices > 1) { %>
+      <p>Do tego konta jest teraz zalogowanych <strong><%= nDevices(devices) %></strong> — licząc to, na którym właśnie jesteś.</p>
+    <% } else { %>
+      <p>Jesteś zalogowany tylko tutaj.</p>
+    <% } %>
+    <p class="small muted">
+      Jeśli logujesz się z telefonu na budowie, z komputera w biurze i z domu, łatwo zostawić
+      gdzieś otwartą przeglądarkę. Ten przycisk unieważnia wszystkie logowania — także to
+      bieżące, więc za chwilę zalogujesz się na nowo.
+    </p>
+    <form method="post" action="/wyloguj-wszedzie">
+      <button class="btn btn-ghost" type="submit"
+        data-confirm="Wylogować konto na wszystkich urządzeniach? Trzeba będzie zalogować się ponownie.">
+        Wyloguj mnie na wszystkich urządzeniach
+      </button>
+    </form>
+  </div>
+</div>
+<%- include('partials/footer') %>
