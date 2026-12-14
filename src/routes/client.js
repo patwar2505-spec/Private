@@ -7,6 +7,7 @@ const access = require('../lib/access');
 const notify = require('../lib/notify');
 const repo = require('../lib/repo');
 const { clip, LIMITS } = require('../lib/text');
+const { paginate, pageUrl } = require('../lib/paging');
 
 const router = express.Router();
 router.use(requireRole('client'));
@@ -61,7 +62,7 @@ function ownListingOr403(req, res) {
 
 // ---------- Panel klienta ----------
 router.get('/', (req, res) => {
-  const listings = db
+  const all = db
     .prepare(
       `SELECT l.*,
          (SELECT COUNT(*) FROM offers o WHERE o.listing_id = l.id AND o.offer_kind='work' AND o.status='pending') AS work_offers,
@@ -70,10 +71,19 @@ router.get('/', (req, res) => {
          (SELECT COUNT(*) FROM photos p WHERE p.listing_id = l.id AND p.is_hidden=0) AS photo_count
        FROM listings l WHERE l.client_id = ? ORDER BY l.id DESC`
     )
-    .all(req.user.id)
-    .map((l) => ({ ...l, category_path: repo.categoryPath(l.category_id) }));
+    .all(req.user.id);
 
-  res.render('client/dashboard', { title: 'Moje zlecenia', listings });
+  // Sciezke kategorii doklejamy dopiero do widocznej strony - przy stu
+  // zleceniach nie ma sensu liczyc jej dla kazdego wiersza z osobna.
+  const pager = paginate(all, req.query.strona);
+  const listings = pager.rows.map((l) => ({ ...l, category_path: repo.categoryPath(l.category_id) }));
+
+  res.render('client/dashboard', {
+    title: 'Moje zlecenia',
+    listings,
+    pager,
+    pageHref: (n) => pageUrl('/klient', req.query, n),
+  });
 });
 
 // ---------- Nowe ogłoszenie: wybór kategorii, potem formularz (pkt 4) ----------

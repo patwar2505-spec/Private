@@ -946,6 +946,71 @@ async function login(email, password = 'demo1234') {
   check('Zachowania interfejsu siedzą w osobnym pliku',
     /\/static\/js\/ui\.js/.test(naglowki.text));
 
+  // --- Stronicowanie długich list ---
+  // Bez tego cała lista szła w jednym HTML-u: przy pięciuset zleceniach 770 kB
+  // na tablicy wykonawcy i 2 MB w katalogu. Ten blok pilnuje, żeby to nie wróciło.
+  // Ile pozycji jest dziś na liście: albo z podsumowania stronicowania, albo
+  // z liczby kart na jedynej stronie. Dzięki temu test można puścić dwa razy.
+  const ileNaLiscie = (tekst, wzorLinku) => {
+    const zPagera = tekst.match(/\d+–\d+ z (\d+)/);
+    if (zPagera) return Number(zPagera[1]);
+    return new Set([...tekst.matchAll(wzorLinku)].map((m) => m[1])).size;
+  };
+  // Liczymy po tablicy wykonawcy, nie po panelu klienta: wykonawca widzi tylko
+  // zlecenia otwarte, a wcześniejsze testy część z nich pozamykały i wycofały.
+  // To ostrzejszy warunek — gdy wystarczy jemu, wystarczy i klientowi.
+  const przedStron = (await wykonawca.req('/wykonawca?widok=wszystkie')).text;
+  const otwarte = ileNaLiscie(przedStron, /\/wykonawca\/zlecenia\/(\d+)"/g);
+  // Dosypujemy tyle zleceń, żeby na pewno zrobiły się przynajmniej dwie strony.
+  const doDosypania = Math.max(0, 25 - otwarte);
+  for (let i = 0; i < doDosypania; i++) {
+    await klient.req('/klient/nowe', {
+      method: 'POST',
+      form: { category_id: form.category_id, title: `Zlecenie stronicujące nr ${i + 1}`,
+              city: 'Rybnik', description: 'Zlecenie testowe do sprawdzenia stronicowania.', action: 'publish' },
+    });
+  }
+
+  const kl1 = await klient.req('/klient');
+  const kl2 = await klient.req('/klient?strona=2');
+  const linkiZlecen = (t) => new Set([...t.matchAll(/\/klient\/zlecenia\/(\d+)"/g)].map((m) => m[1]));
+  const a1 = linkiZlecen(kl1.text);
+  const a2 = linkiZlecen(kl2.text);
+  check('Panel klienta dzieli zlecenia na strony', /strona 1 z [2-9]/.test(kl1.text), 'brak stronicowania');
+  check('Pierwsza strona pokazuje 20 zleceń', a1.size === 20, `${a1.size}`);
+  check('Druga strona pokazuje inne zlecenia', a2.size > 0 && [...a1].every((id) => !a2.has(id)), `${a1.size}/${a2.size}`);
+  check('Strony nie gubią ani nie dublują zleceń',
+    /1–20 z \d+/.test(kl1.text) && /21–\d+ z \d+/.test(kl2.text), 'zły zakres');
+
+  const klZaDaleko = await klient.req('/klient?strona=999');
+  check('Numer strony poza zakresem wraca na ostatnią', klZaDaleko.status === 200 && !/strona 999/.test(klZaDaleko.text),
+    `status ${klZaDaleko.status}`);
+  const klBzdura = await klient.req('/klient?strona=abc');
+  check('Bzdura w numerze strony nie wywala listy',
+    klBzdura.status === 200 && /strona 1 z/.test(klBzdura.text), `status ${klBzdura.status}`);
+
+  const wyk1 = await wykonawca.req('/wykonawca?widok=wszystkie');
+  const wyk2 = await wykonawca.req('/wykonawca?widok=wszystkie&strona=2');
+  const w1 = new Set([...wyk1.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1]));
+  const w2 = new Set([...wyk2.text.matchAll(/\/wykonawca\/zlecenia\/(\d+)"/g)].map((m) => m[1]));
+  check('Tablica wykonawcy też jest stronicowana', /strona 1 z [2-9]/.test(wyk1.text), 'brak stronicowania');
+  check('Druga strona tablicy to inne zlecenia', w2.size > 0 && [...w1].every((id) => !w2.has(id)), `${w1.size}/${w2.size}`);
+  check('Link do następnej strony nie gubi filtra widoku',
+    /widok=wszystkie&amp;strona=2/.test(wyk1.text), 'filtr wypadł z linku');
+
+  const zFiltrem = await wykonawca.req('/wykonawca?widok=wszystkie&miasto=Rybnik&strona=2');
+  check('Filtr i numer strony działają razem', zFiltrem.status === 200, `status ${zFiltrem.status}`);
+
+  // Rozmiar strony: to jest właściwy powód stronicowania.
+  check('Tablica wykonawcy mieści się w rozsądnym rozmiarze', wyk1.text.length < 300 * 1024,
+    `${Math.round(wyk1.text.length / 1024)} kB`);
+  const katalogDlaKlienta = await klient.req('/wykonawcy');
+  check('Katalog wykonawców nie puchnie od listy zleceń klienta', katalogDlaKlienta.text.length < 300 * 1024,
+    `${Math.round(katalogDlaKlienta.text.length / 1024)} kB`);
+  check('Formularz zaproszenia ma ograniczoną listę zleceń',
+    (katalogDlaKlienta.text.match(/<option value="\d+">#/g) || []).length <= 15 * 80,
+    `${(katalogDlaKlienta.text.match(/<option value="\d+">#/g) || []).length} opcji`);
+
   console.log(results.join('\n'));
   console.log(`\n=== WYNIK: ${pass} przeszło, ${fail} nie przeszło ===\n`);
   process.exit(fail ? 1 : 0);

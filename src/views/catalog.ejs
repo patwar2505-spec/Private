@@ -88,6 +88,9 @@
                   <select name="listing_id" required style="margin-bottom:.4rem">
                     <% myListings.forEach((l) => { %><option value="<%= l.id %>">#<%= l.id %> — <%= l.title %></option><% }) %>
                   </select>
+                  <% if (myListingsTotal > myListings.length) { %>
+                    <div class="small muted" style="margin-bottom:.4rem">Pokazujemy <%= myListings.length %> najnowszych z <%= myListingsTotal %>. Do starszego zlecenia zaprosisz z jego strony.</div>
+                  <% } %>
                   <button class="btn btn-sm btn-primary btn-block" type="submit">Wyślij zaproszenie</button>
                 </form>
               </details>
@@ -97,5 +100,6 @@
       <% }) %>
     </div>
   <% } %>
+  <%- include('partials/pager') %>
 </div>
 <%- include('partials/footer') %>

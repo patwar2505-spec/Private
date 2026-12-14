@@ -1,0 +1,21 @@
+<%
+  // Stronicowanie: pokazujemy je tylko wtedy, gdy jest co stronicować.
+  const p = typeof pager !== 'undefined' ? pager : null;
+%>
+<% if (p && p.pages > 1) { %>
+  <div class="pager">
+    <% if (p.hasPrev) { %>
+      <a class="btn btn-sm" href="<%= pageHref(p.page - 1) %>">← Poprzednia</a>
+    <% } else { %>
+      <span class="btn btn-sm" aria-disabled="true">← Poprzednia</span>
+    <% } %>
+    <span class="small muted">
+      <%= p.from %>–<%= p.to %> z <%= p.total %> · strona <%= p.page %> z <%= p.pages %>
+    </span>
+    <% if (p.hasNext) { %>
+      <a class="btn btn-sm btn-primary" href="<%= pageHref(p.page + 1) %>">Następna →</a>
+    <% } else { %>
+      <span class="btn btn-sm" aria-disabled="true">Następna →</span>
+    <% } %>
+  </div>
+<% } %>

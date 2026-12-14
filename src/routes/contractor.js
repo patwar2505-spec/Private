@@ -11,6 +11,7 @@ const { parseItems } = require('../lib/items');
 const templates = require('../lib/templates');
 const { withdrawOffer } = require('../lib/offer-actions');
 const { formatArea } = require('../lib/geo');
+const { paginate, pageUrl } = require('../lib/paging');
 
 const router = express.Router();
 router.use(requireRole('contractor'));
@@ -58,12 +59,18 @@ router.get('/', (req, res) => {
     onlyNew: req.query.nowe === '1',
   });
 
+  // Dwadziescia ogloszen na strone: cala lista to przy pieciuset zleceniach
+  // kilkaset kilobajtow HTML-a, czego nikt na telefonie nie przewinie.
+  const pager = paginate(listings, req.query.strona);
+
   res.render('contractor/dashboard', {
     title: onlyHidden ? 'Ukryte zlecenia' : scope === 'all' ? 'Wszystkie zlecenia' : 'Zlecenia dopasowane do mnie',
     onlyHidden,
     profile,
     area: profile ? formatArea(profile.city, profile.radius_km) : null,
-    listings,
+    listings: pager.rows,
+    pager,
+    pageHref: (n) => pageUrl('/wykonawca', req.query, n),
     scope,
     filters: {
       kategoria: req.query.kategoria || '',

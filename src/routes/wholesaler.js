@@ -9,6 +9,7 @@ const { clip, LIMITS } = require('../lib/text');
 const { parseItems, num, round2 } = require('../lib/items');
 const { withdrawOffer } = require('../lib/offer-actions');
 const { formatArea } = require('../lib/geo');
+const { paginate, pageUrl } = require('../lib/paging');
 
 const router = express.Router();
 router.use(requireRole('wholesaler'));
@@ -46,12 +47,16 @@ router.get('/', (req, res) => {
     q: req.query.szukaj || null,
   });
 
+  const pager = paginate(listings, req.query.strona);
+
   res.render('wholesaler/dashboard', {
     title: onlyHidden ? 'Ukryte zapytania' : scope === 'all' ? 'Wszystkie zapytania' : 'Zapytania w moim obszarze',
     onlyHidden,
     profile,
     area: profile ? formatArea(profile.city, profile.radius_km) : null,
-    listings,
+    listings: pager.rows,
+    pager,
+    pageHref: (n) => pageUrl('/hurtownia', req.query, n),
     scope,
     filters: { miasto: req.query.miasto || '', promien: req.query.promien || '', szukaj: req.query.szukaj || '' },
     matchedCount: repo.matchedCount(req.user, 'material'),

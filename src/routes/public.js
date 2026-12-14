@@ -1,6 +1,7 @@
 'use strict';
 const express = require('express');
 const db = require('../lib/db');
+const { paginate, pageUrl } = require('../lib/paging');
 const { categoryTree, ratingFor, reviewsFor, profileOf, profileCategoryIds } = require('../lib/repo');
 
 const router = express.Router();
@@ -79,7 +80,11 @@ router.get('/wykonawcy', (req, res) => {
     rows = rows.filter((r) => profileCategoryIds(r.user_id).some((c) => wanted.has(c)));
   }
 
-  const contractors = rows.map((r) => ({
+  // Dwudziestu wykonawcow na strone: karta kazdego to kilka zapytan o ocene,
+  // specjalizacje i galerie, wiec stronicujemy PRZED ich policzeniem.
+  const pager = paginate(rows, req.query.strona);
+
+  const contractors = pager.rows.map((r) => ({
     ...r,
     rating: ratingFor(r.user_id),
     specializations: db
@@ -88,10 +93,20 @@ router.get('/wykonawcy', (req, res) => {
     gallery_count: db.prepare('SELECT COUNT(*) c FROM photos WHERE gallery_user = ? AND is_hidden = 0').get(r.user_id).c,
   }));
 
-  // Lista zleceń klienta do zaproszenia wprost z katalogu
+  // Lista zleceń klienta do zaproszenia wprost z katalogu.
+  // Lista jest powtorzona w karcie KAZDEGO wykonawcy, wiec pokazujemy tylko
+  // kilkanascie najnowszych zlecen. Bez tego limitu klient ze stu zleceniami
+  // dostawal strone wazaca megabajty - a i tak zaprasza do tego, co wlasnie
+  // wystawil. Do starszych zlecen zaprasza sie z samego ogloszenia.
+  const INVITE_LIMIT = 15;
   const myListings = req.user && req.user.role === 'client'
-    ? db.prepare("SELECT id, title FROM listings WHERE client_id = ? AND status = 'open' ORDER BY id DESC").all(req.user.id)
+    ? db
+        .prepare("SELECT id, title FROM listings WHERE client_id = ? AND status = 'open' ORDER BY id DESC LIMIT ?")
+        .all(req.user.id, INVITE_LIMIT)
     : [];
+  const myListingsTotal = req.user && req.user.role === 'client'
+    ? db.prepare("SELECT COUNT(*) c FROM listings WHERE client_id = ? AND status = 'open'").get(req.user.id).c
+    : 0;
 
   res.render('catalog', {
     title: 'Katalog wykonawców',
@@ -100,6 +115,9 @@ router.get('/wykonawcy', (req, res) => {
     cats: categoryTree('work'),
     filters: { q, miasto, kategoria, typ },
     myListings,
+    myListingsTotal,
+    pager,
+    pageHref: (n) => pageUrl('/wykonawcy', req.query, n),
   });
 });
 

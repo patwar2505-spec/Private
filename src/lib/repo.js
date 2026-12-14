@@ -161,19 +161,46 @@ function listingsForProvider(user, opts = {}) {
 
   const rows = db.prepare(`${base} ORDER BY published_at DESC, id DESC`).all();
 
+  // Wszystko, czego potrzebuje lista, pobieramy raz dla calej tablicy zamiast
+  // osobnym zapytaniem na kazde zlecenie. Przy pieciuset zleceniach to roznica
+  // miedzy trzema tysiacami zapytan a szescioma.
+  const cats = new Map(
+    db.prepare('SELECT id, name, parent_id FROM categories').all().map((c) => [c.id, c])
+  );
+  const pathOf = (id) => {
+    const c = cats.get(id);
+    if (!c) return '';
+    const parent = c.parent_id ? cats.get(c.parent_id) : null;
+    return parent ? `${parent.name} › ${c.name}` : c.name;
+  };
+  const photoCounts = new Map(
+    db.prepare('SELECT listing_id, COUNT(*) c FROM photos WHERE is_hidden = 0 AND listing_id IS NOT NULL GROUP BY listing_id')
+      .all().map((r) => [r.listing_id, r.c])
+  );
+  const myOffers = new Map(
+    db.prepare('SELECT * FROM offers WHERE offerer_id = ?').all(user.id).map((o) => [o.listing_id, o])
+  );
+  const hiddenIds = new Set(
+    db.prepare('SELECT listing_id FROM hidden_listings WHERE user_id = ?').all(user.id).map((r) => r.listing_id)
+  );
+  const invitedIds = new Set(
+    db.prepare('SELECT listing_id FROM invitations WHERE contractor_id = ?').all(user.id).map((r) => r.listing_id)
+  );
+  const myCatSet = new Set(myCats);
+
   const enriched = rows.map((l) => {
     const distance =
       profile && profile.lat !== null ? distanceKm(profile.lat, profile.lon, l.lat, l.lon) : null;
-    const cat = db.prepare('SELECT id, parent_id FROM categories WHERE id = ?').get(l.category_id);
+    const cat = cats.get(l.category_id);
     const categoryMatch =
       kind === 'material'
         ? myCats.length > 0
-        : !!cat && (myCats.includes(cat.id) || (cat.parent_id && myCats.includes(cat.parent_id)));
+        : !!cat && (myCatSet.has(cat.id) || (cat.parent_id && myCatSet.has(cat.parent_id)));
     const inArea = distance !== null && profile ? distance <= profile.radius_km : false;
 
     return {
       ...l,
-      category_path: categoryPath(l.category_id),
+      category_path: pathOf(l.category_id),
       distance_km: distance,
       // Pelna fraza, nie samo "0 km" - wykonawca ma od razu wiedziec, czy to u niego.
       distance_label:
@@ -181,10 +208,10 @@ function listingsForProvider(user, opts = {}) {
       in_area: inArea,
       category_match: categoryMatch,
       matched: inArea && categoryMatch,
-      photo_count: db.prepare('SELECT COUNT(*) c FROM photos WHERE listing_id = ? AND is_hidden = 0').get(l.id).c,
-      my_offer: db.prepare('SELECT * FROM offers WHERE listing_id = ? AND offerer_id = ?').get(l.id, user.id) || null,
-      hidden_by_me: !!db.prepare('SELECT 1 FROM hidden_listings WHERE user_id = ? AND listing_id = ?').get(user.id, l.id),
-      invited: !!db.prepare('SELECT 1 FROM invitations WHERE listing_id = ? AND contractor_id = ?').get(l.id, user.id),
+      photo_count: photoCounts.get(l.id) || 0,
+      my_offer: myOffers.get(l.id) || null,
+      hidden_by_me: hiddenIds.has(l.id),
+      invited: invitedIds.has(l.id),
     };
   });
 

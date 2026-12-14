@@ -334,3 +334,8 @@ table.data input.calc:not(:placeholder-shown) { background: #fff; font-weight: 6
 /* Jedno bardzo dlugie slowo (wklejony link, ciag znakow) nie moze rozpychac
    listy na bok. Dotyczy tytulow i tresci pisanych przez uzytkownikow. */
 h1, h2, h3, .card p, .card .small, td, .badge { overflow-wrap: anywhere; }
+
+/* Stronicowanie długich list */
+.pager { display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  flex-wrap: wrap; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--line-2); }
+.pager [aria-disabled="true"] { opacity: .45; cursor: default; }
